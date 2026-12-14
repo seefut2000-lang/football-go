@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Match Insight</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2530">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef3ee;--sf:#fff;--sf2:#e2ebe4;--ink:#10231b;--mu:#54675c;--ln:#d3ddd5;--g:#1f8a57;--f:#d98a12;--w:#1f8a57;--l:#c4462f;--dr:#98a398;--hero:#10342a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07141a;--sf:#0e2229;--sf2:#14303a;--ink:#e9f2ee;--mu:#93aaa3;--ln:#1d3a44;--g:#35c27e;--f:#ffb84d;--w:#35c27e;--l:#ef6a55;--dr:#6b8179;--hero:#0b2530}}
+:root[data-theme="dark"]{--bg:#07141a;--sf:#0e2229;--sf2:#14303a;--ink:#e9f2ee;--mu:#93aaa3;--ln:#1d3a44;--g:#35c27e;--f:#ffb84d;--w:#35c27e;--l:#ef6a55;--dr:#6b8179;--hero:#0b2530}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;line-height:1.55;padding-bottom:96px}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1,h2,.num{font-family:inherit,"IBM Plex Sans Thai",sans-serif}
+.v{display:none}.v.on{display:block;animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+.hero{position:relative;display:flex;align-items:center;height:230px;border-radius:22px;overflow:hidden;color:#eaf3ef;background:radial-gradient(120% 90% at 85% 10%,rgba(255,184,77,.35),transparent 55%),radial-gradient(90% 90% at 10% 100%,rgba(53,194,126,.3),transparent 60%),var(--hero);background-size:140% 140%;animation:sweep 9s ease-in-out infinite alternate}
+@keyframes sweep{to{background-position:100% 60%}}
+.ht{position:relative;z-index:1;padding:0 18px;max-width:58%}
+.hero h1{margin:0 0 6px;font-size:1.65rem;line-height:1.2}
+.hero p{margin:0;font-size:.85rem;opacity:.8}
+#ball{position:absolute;right:-6%;top:0;width:58%;height:100%}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.tile{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:12px}
+.num{font-size:1.7rem;font-weight:700;line-height:1.1}
+.k,.note{color:var(--mu);font-size:.8rem}
+.panel{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:14px}
+.panel h2,.vh{font-size:1.05rem;margin:0 0 10px}
+.vh{font-size:1.4rem;margin:4px 0 12px}
+svg{width:100%;height:auto;display:block}
+.p{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.leg{display:flex;gap:14px;font-size:.8rem;color:var(--mu);margin-top:6px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.row{margin:10px 0}
+.row b{font-weight:600;font-size:.92rem}
+.pitch{display:flex;height:26px;border-radius:7px;overflow:hidden;margin-top:6px;font-size:.74rem;font-weight:600;color:#fff}
+.pitch div{display:flex;align-items:center;justify-content:center;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.pitch .h{background:var(--g)}.pitch .d{background:var(--dr)}.pitch .a{background:var(--f);color:#10231b}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:12px;transition:transform .25s ease,box-shadow .25s;box-shadow:0 1px 0 var(--ln);will-change:transform}
+.card:hover{box-shadow:0 14px 30px -14px rgba(0,0,0,.45)}
+.card h3{margin:0;font-size:1rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.form{display:flex;gap:4px;margin:4px 0}
+.form i{width:23px;height:23px;border-radius:6px;font-style:normal;font-size:.72rem;font-weight:600;color:#fff;display:flex;align-items:center;justify-content:center}
+.W{background:var(--w)}.L{background:var(--l)}.D{background:var(--dr)}
+.news{display:block;animation:in .5s ease both}
+.news b{display:block;font-weight:600}
+.drop{display:block;border:2px dashed var(--g);border-radius:18px;padding:34px 14px;text-align:center;color:var(--mu);background:var(--sf);cursor:pointer}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:3px solid var(--f);outline-offset:2px}
+button,select{font:inherit;border-radius:12px;padding:11px 18px}
+button{border:0;background:var(--g);color:#fff;font-weight:600;cursor:pointer}
+button.gh{background:transparent;color:var(--ink);border:1px solid var(--ln)}
+select{width:100%;border:1px solid var(--ln);background:var(--bg);color:var(--ink)}
+dialog{border:0;border-radius:18px;padding:20px;width:min(390px,92vw);background:var(--sf);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 10px;font-size:1.15rem}
+dialog label{display:block;margin:6px 0}
+.acts{display:flex;gap:8px;margin-top:14px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--sf);border-top:1px solid var(--ln);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
+nav a{flex:1;text-align:center;text-decoration:none;color:var(--mu);font-size:.74rem;padding:4px 0;border-radius:12px}
+nav a span{display:block;font-size:1.3rem;line-height:1.2;transition:transform .25s}
+nav a.on{color:var(--g);font-weight:600}nav a.on span{transform:translateY(-3px) scale(1.15)}
+nav a:focus-visible{outline:3px solid var(--f)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.bn{background:var(--sf);border:1px solid var(--l);color:var(--l);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:.88rem}
+.top{margin-bottom:12px}
+
+:root{--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--on:#04130c}}
+:root[data-theme="dark"]{--on:#04130c}
+button{color:var(--on);min-height:44px}button.gh{color:var(--ink)}
+button:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+.W,.L,.D,.pitch .h,.pitch .d{color:var(--on)}
+.hero{height:176px}
+.top{position:sticky;top:0;z-index:4;margin:-16px -16px 12px;padding:10px 16px;display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.top[hidden]{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;flex:1;scrollbar-width:none;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{white-space:nowrap;background:var(--sf);color:var(--mu);border:1px solid var(--ln);padding:8px 14px;min-height:40px;border-radius:99px;font-size:.85rem;font-weight:500}
+.chips button.on{background:var(--g);color:var(--on);border-color:var(--g);font-weight:600}
+.ic{flex:none;width:44px;padding:0;background:var(--sf);color:var(--ink);border:1px solid var(--ln);display:grid;place-items:center}
+.ic svg,nav svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic svg{width:20px;height:20px}
+.tile{position:relative;overflow:hidden;padding-top:15px}
+.tile::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--g)}
+.tile:nth-child(2)::before{background:var(--f)}.tile:nth-child(3)::before{background:var(--mu)}
+.dh{font-size:.8rem;font-weight:600;color:var(--mu);margin:18px 2px 8px}
+.tm{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.tn{font-family:inherit,sans-serif;font-weight:700;font-size:1.05rem;line-height:1.25}.tn.r{text-align:right}
+.vs{background:var(--sf2);border-radius:99px;padding:3px 11px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.two>div:last-child{text-align:right}.two>div:last-child .form{justify-content:flex-end}
+.eb{height:6px;border-radius:9px;background:var(--f);overflow:hidden;margin-top:12px}
+.eb i{display:block;height:100%;background:var(--g);border-radius:9px}
+.eh{display:flex;justify-content:space-between;margin-top:4px;font-size:.72rem}
+.sk{height:112px;border-radius:16px;margin-bottom:12px;background:linear-gradient(90deg,var(--sf) 25%,var(--sf2) 50%,var(--sf) 75%);background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.bn b{display:block;margin-bottom:2px}.bn button{margin-top:8px;padding:8px 16px;min-height:40px;background:var(--l)}
+.lg3{display:flex;justify-content:space-between;font-size:.7rem;color:var(--mu);margin-top:4px}
+.thr{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.th{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--ln)}
+nav{padding-top:6px}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;margin:0 3px}
+nav svg{width:24px;height:24px;transition:transform .25s}
+nav a.on{background:color-mix(in srgb,var(--g) 15%,transparent)}
+nav a.on svg{transform:translateY(-2px)}
+.ic.tx{font-weight:700;font-size:.8rem}.chips[hidden]{display:none}input{font:inherit;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);color:var(--ink);text-align:left!important}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}.bn.inf{border-color:var(--f);color:var(--ink)}.chips.wrap{flex-wrap:wrap;overflow:visible;margin-bottom:10px}
+.b{max-width:88%;padding:10px 14px;border-radius:16px;margin:8px 0;line-height:1.55;font-size:.92rem;overflow-wrap:anywhere}
+.b.u{margin-left:auto;background:var(--g);color:var(--on);border-bottom-right-radius:4px}
+.b.a{background:var(--sf);border:1px solid var(--ln);border-bottom-left-radius:4px}
+.ask{display:flex;gap:8px;margin:12px 0}.ask input{flex:1}
+button.ai{margin-top:12px;width:100%;min-height:40px;padding:8px;font-size:.85rem}
+
+:root{--bg:#f4f5f7;--sf:#fff;--sf2:#eceef2;--ink:#12151c;--mu:#626a7a;--ln:#e2e5ea;--g:#2451e6;--f:#8b95a9;--w:#14804a;--l:#c93a3a;--dr:#8a919f;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1014;--sf:#171a21;--sf2:#222732;--ink:#eef0f4;--mu:#9aa2b1;--ln:#2a303b;--g:#7194ff;--f:#68738a;--w:#2f9e66;--l:#dc5a5a;--dr:#687080;--on:#0b0d12}}
+:root[data-theme="dark"]{--bg:#0e1014;--sf:#171a21;--sf2:#222732;--ink:#eef0f4;--mu:#9aa2b1;--ln:#2a303b;--g:#7194ff;--f:#68738a;--w:#2f9e66;--l:#dc5a5a;--dr:#687080;--on:#0b0d12}
+.v.on{animation:none}.news{animation:none!important}
+.hero{display:block;height:auto;animation:none;background:none;color:var(--ink);border-radius:0;padding:4px 2px}
+.ht{padding:0;max-width:none}.hero h1{font-size:1.6rem;margin:0}.hero p{color:var(--mu);opacity:1}
+.tiles{gap:0;background:var(--sf);border:1px solid var(--ln);border-radius:12px}
+.tile{display:block;background:none;border:0;border-radius:0;color:var(--ink);text-align:left;text-decoration:none}
+.tile+.tile{border-left:1px solid var(--ln)}.tile::before{display:none}
+.num{font-variant-numeric:tabular-nums}
+.panel,.card{border-radius:12px;box-shadow:none}.card:hover{box-shadow:none}
+.row{border-top:1px solid var(--ln);padding-top:10px}
+button,select,input{border-radius:8px}.chips button{border-radius:8px}.vs{border-radius:6px;background:var(--sf2)}
+.form i{border-radius:4px;color:#fff}.W,.L{color:#fff}.pitch .a{color:#fff}
+.tn{font-size:1rem;font-weight:600}
+nav{padding-left:2px;padding-right:2px}nav a{margin:0;font-size:.68rem;border-radius:8px}
+nav a.on{background:none}nav a.on svg{transform:none}
+details.card summary{cursor:pointer;font-weight:600;min-height:32px}
+.bill{white-space:normal;border-top:1px dashed var(--ln);margin-top:10px;padding-top:10px;font-size:.9rem;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:.85rem;z-index:9;white-space:nowrap}
+#toast[hidden],#again[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<div class="top" id="top"><div class="chips" id="comp" role="group" aria-label="เลือกลีก">
+<button class="on" data-c="PL">พรีเมียร์ลีก</button><button data-c="PD">ลาลีกา</button><button data-c="SA">เซเรีย อา</button><button data-c="BL1">บุนเดสลีกา</button><button data-c="FL1">ลีกเอิง</button><button data-c="CL">แชมเปียนส์ลีก</button><button data-c="ELC">แชมเปียนชิป</button><button data-c="DED">เอเรดิวิซี</button><button data-c="PPL">พรีเมย์ลิกา</button></div>
+<button class="ic" id="rf" aria-label="รีเฟรชข้อมูล"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button><button class="ic tx" id="lg" aria-label="เปลี่ยนภาษา">EN</button><button class="ic" id="tg" aria-label="สลับโหมดสว่าง/มืด"></button></div>
+<div class="bn" id="bn" hidden></div>
+
+<section class="v on" id="v-dash">
+  <div class="hero"><div class="ht"><h1 id="hn">ภาพรวมลีก</h1><p id="hp">กำลังโหลดข้อมูลจริง…</p></div></div>
+  <div class="tiles">
+    <a class="tile" href="#matches"><div class="num" id="t1" data-n="0">0</div><div class="k">คู่ที่จะแข่ง</div></a>
+    <a class="tile" href="#matches"><div class="num" id="t2" data-n="0" data-d="1">0</div><div class="k">ประตูเฉลี่ย/นัด</div></a>
+    <a class="tile" href="#matches"><div class="num" id="t3" data-n="0">0</div><div class="k">คู่ฟอร์มสูสี</div></a>
+  </div>
+  <div class="panel" id="cp" hidden><h2 id="ct">ประตูได้และเสีย</h2>
+    <svg viewBox="0 0 320 120" role="img" aria-label="กราฟประตูได้และเสีย"><path d="M10 110H310M10 70H310M10 30H310" stroke="var(--ln)" stroke-width="1" fill="none"/><path id="p1" class="p" stroke="var(--g)"/><path id="p2" class="p" stroke="var(--f)"/></svg>
+    <div class="leg"><span><i style="background:var(--g)"></i>ประตูได้</span><span><i style="background:var(--f)"></i>ประตูเสีย</span></div></div>
+  <div class="panel"><h2>คู่ที่ฟอร์มสองทีมสูสีที่สุด</h2><div id="fl"></div></div>
+</section>
+
+<section class="v" id="v-matches"><h1 class="vh">คู่ที่จะแข่ง</h1><div id="mlist"></div><p class="note">ฟอร์ม = 5 นัดล่าสุดในลีกนี้ (ช=ชนะ ส=เสมอ พ=แพ้) ข้อมูลจาก football-data.org</p></section>
+<section class="v" id="v-news"><h1 class="vh">ข่าวฟุตบอล</h1><div id="nlist"><p class="note">กำลังโหลดข่าว…</p></div><p class="note">ข่าวจาก BBC Sport (หัวข้อภาษาอังกฤษ แตะเพื่อเปิดอ่านที่ต้นทาง)</p></section>
+<section class="v" id="v-ai"><h1 class="vh">ผู้ช่วย AI</h1>
+  <div class="chips wrap" id="qc"><button data-q="สรุปภาพรวมลีกนี้ให้หน่อย" data-e="Summarise this league for me">สรุปภาพรวมลีกนี้</button><button data-q="คู่ไหนน่าติดตามที่สุด เพราะอะไร" data-e="Which match is most worth watching and why?">คู่ไหนน่าติดตามที่สุด</button><button data-q="อธิบายวิธีอ่านฟอร์มและสถิติในแอปนี้" data-e="Explain how to read the form and stats in this app">อธิบายวิธีอ่านฟอร์มและสถิติ</button></div>
+  <div id="chat"></div>
+  <div class="ask"><input id="q" placeholder="ถามเกี่ยวกับคู่แข่ง ฟอร์ม หรือสถิติ…"><button id="qs">ส่ง</button></div>
+  <p class="note">AI วิเคราะห์จากสถิติที่แอปดึงมาเท่านั้น อาจผิดพลาดได้ ไม่ใช่คำแนะนำให้เดิมพัน</p></section>
+<section class="v" id="v-scan"><h1 class="vh">สแกนรูปราคา</h1>
+  <label class="drop"><input type="file" id="file" accept="image/*" multiple><b style="font-family:inherit">แตะเพื่อเลือกรูป</b><br>แนบได้หลายรูป</label>
+  <div class="bn inf" id="nokey" hidden><b>ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY</b>การอ่านรูปอัตโนมัติต้องใช้ API key (ใช้ Gemini ฟรีได้: สร้างที่ aistudio.google.com แล้วใส่ในไฟล์ .env บรรทัด GEMINI_API_KEY=... จากนั้นรีสตาร์ท node server.js) ระหว่างนี้กรอกราคาเองด้านล่างได้</div>
+  <button class="gh" id="again" hidden style="width:100%;margin-top:10px">เลือกวิธีดูผลอีกครั้ง</button>
+  <div id="sout"></div>
+  <div class="panel" style="margin-top:14px"><h2>กรอกราคาเอง</h2><div class="two" style="margin:0 0 10px"><input id="mh" placeholder="เจ้าบ้าน"><input id="ma" placeholder="ทีมเยือน"></div>
+    <div class="three"><input id="o1" inputmode="decimal" placeholder="1"><input id="o2" inputmode="decimal" placeholder="X"><input id="o3" inputmode="decimal" placeholder="2"></div>
+    <button id="mc">คำนวณ</button><div id="mout"></div></div>
+  <p class="note">แอปอ่านราคาต่อรองและค่าน้ำจากรูป แล้วให้ AI เทียบกับสถิติฟอร์มทีมเพื่อเลือกคู่ที่น่าสนใจให้ ตรวจตัวเลขเทียบกับรูปเสมอ ไม่รับประกันผล ไม่ใช่คำแนะนำให้เดิมพัน</p></section>
+<section class="v" id="v-log"><h1 class="vh">บิลและประวัติ</h1>
+  <div class="chips wrap" id="tabs"><button class="on" data-t="bill">บิลของฉัน</button><button data-t="hist">ประวัติการทำรายการ</button></div>
+  <div id="logbox"></div><button class="gh" id="wipe" style="width:100%">ล้างรายการในแท็บนี้</button>
+  <p class="note">บันทึกไว้ในเครื่องนี้เท่านั้น บิลคือใบสรุปผลวิเคราะห์ ไม่ใช่การวางเดิมพัน</p></section>
+</main>
+
+<nav aria-label="เมนูหลัก">
+  <a href="#dash" class="on"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-6M2 20h20"/></svg>แดชบอร์ด</a><a href="#matches"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>คู่แข่ง</a><a href="#news"><svg viewBox="0 0 24 24"><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM18 9h2v9a2 2 0 0 1-2 2M8 9h6M8 13h6"/></svg>ข่าว</a><a href="#ai"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>AI</a><a href="#scan"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>สแกน</a><a href="#log"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>บิล</a>
+</nav>
+<div id="toast" class="nx" role="status" hidden></div>
+<dialog id="sd"><h2>เลือกวิธีดูผล</h2><label>จำนวนคู่<select id="cnt"></select></label>
+  <label><input type="radio" name="mode" value="picks" checked> คู่ที่ AI เลือกให้ (วิเคราะห์จากสถิติ + ค่าน้ำ)</label>
+  <label><input type="radio" name="mode" value="raw"> แสดงราคาที่อ่านได้อย่างเดียว</label>
+  <div class="acts"><button id="run">ดูผล</button><button id="cx" class="gh">ยกเลิก</button></div></dialog>
+
+<script>
+var $=function(s){return document.querySelector(s)},reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var EN={"พรีเมียร์ลีก":"Premier League","ลาลีกา":"La Liga","เซเรีย อา":"Serie A","บุนเดสลีกา":"Bundesliga","ลีกเอิง":"Ligue 1","แชมเปียนส์ลีก":"Champions League","แชมเปียนชิป":"Championship","เอเรดิวิซี":"Eredivisie","พรีเมย์ลิกา":"Primeira Liga",
+"ภาพรวมลีก":"League overview","คู่ที่ AI เลือกให้ (วิเคราะห์จากสถิติ + ค่าน้ำ)":"AI picks (stats + prices)","แสดงราคาที่อ่านได้อย่างเดียว":"Show the prices read only","ไม่พบราคาที่อ่านได้ชัด ลองแคปให้ใหญ่ขึ้นหรือครอปทีละลีก":"No legible prices found. Try a larger screenshot or crop one league at a time.","กำลังให้ AI วิเคราะห์จากสถิติและค่าน้ำ…":"AI is analysing stats and prices…","AI วิเคราะห์จากสถิติ (ฟอร์ม 5 นัดล่าสุด) และราคาที่อ่านจากรูป ไม่รับประกันผล ไม่ใช่คำแนะนำให้เดิมพัน":"AI analysis from recent-form stats and the prices read from the image. Results are not guaranteed; not betting advice.","ผู้ช่วย AI":"AI assistant","สรุปภาพรวมลีกนี้":"Summarise this league","คู่ไหนน่าติดตามที่สุด":"Most watchable match","อธิบายวิธีอ่านฟอร์มและสถิติ":"How to read form and stats","ส่ง":"Send","วิเคราะห์ด้วย AI":"Analyse with AI","AI วิเคราะห์จากสถิติที่แอปดึงมาเท่านั้น อาจผิดพลาดได้ ไม่ใช่คำแนะนำให้เดิมพัน":"AI analyses only the stats the app fetched and can be wrong. Not betting advice.","ถามเกี่ยวกับคู่แข่ง ฟอร์ม หรือสถิติ…":"Ask about fixtures, form or stats…","ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY สำหรับผู้ช่วย AI":"No GEMINI_API_KEY or ANTHROPIC_API_KEY set for the AI assistant","ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY":"ANTHROPIC_API_KEY is not set","การอ่านรูปอัตโนมัติต้องใช้ API key (ใช้ Gemini ฟรีได้: สร้างที่ aistudio.google.com แล้วใส่ในไฟล์ .env บรรทัด GEMINI_API_KEY=... จากนั้นรีสตาร์ท node server.js) ระหว่างนี้กรอกราคาเองด้านล่างได้":"Automatic image reading needs an API key (a free Gemini key works: create one at aistudio.google.com, put it in .env as GEMINI_API_KEY=..., then restart node server.js). Meanwhile you can enter odds manually below.","ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY (ต้องใช้เมื่ออยากให้แอปอ่านรูปเอง)":"ANTHROPIC_API_KEY is not set (needed for image reading)","กรอกราคาเอง":"Enter odds manually","คำนวณ":"Calculate","ราคาต้องเป็นตัวเลขมากกว่า 1":"Odds must be numbers greater than 1","ส่วนต่างตลาด":"Market margin","กำลังโหลดข้อมูลจริง…":"Loading live data…","ยังไม่มีข้อมูล":"No data yet","ไม่มีข้อมูล":"No data","ยังไม่มีข้อมูลฟอร์ม":"No form data yet",
+"คู่ที่จะแข่ง":"Upcoming matches","ประตูเฉลี่ย/นัด":"Avg goals/match","คู่ฟอร์มสูสี":"Even-form matches","ประตูได้และเสีย":"Goals for & against","กราฟประตูได้และเสีย":"Goals for & against chart","ประตูได้":"Goals for","ประตูเสีย":"Goals against","นัดล่าสุด":"recent matches","ประตูได้/เสีย":"Goals for/against",
+"คู่ที่ฟอร์มสองทีมสูสีที่สุด":"Closest-form matches","เจ้าบ้าน":"Home","ทีมเยือน":"Away","เสมอ":"Draw","แต้มฟอร์ม 5 นัดล่าสุด":"Form points, last 5","ไม่มีโปรแกรมแข่งที่กำลังจะมาในลีกนี้":"No upcoming matches in this league",
+"ฟอร์ม = 5 นัดล่าสุดในลีกนี้ (ช=ชนะ ส=เสมอ พ=แพ้) ข้อมูลจาก football-data.org":"Form = last 5 league matches (W=win, D=draw, L=loss). Data from football-data.org",
+"ข่าวฟุตบอล":"Football news","กำลังโหลดข่าว…":"Loading news…","ข่าวจาก BBC Sport (หัวข้อภาษาอังกฤษ แตะเพื่อเปิดอ่านที่ต้นทาง)":"News from BBC Sport. Tap to read at the source.","โหลดข่าวไม่ได้":"Couldn't load news",
+"สแกนรูปราคา":"Scan odds image","แตะเพื่อเลือกรูป":"Tap to choose images","แนบได้หลายรูป":"Multiple images allowed",
+"แอปอ่านราคาต่อรองและค่าน้ำจากรูป แล้วให้ AI เทียบกับสถิติฟอร์มทีมเพื่อเลือกคู่ที่น่าสนใจให้ ตรวจตัวเลขเทียบกับรูปเสมอ ไม่รับประกันผล ไม่ใช่คำแนะนำให้เดิมพัน":"The app reads handicap lines and prices from the image, then has AI compare them with team form stats to pick the interesting matches. Always check the numbers against the image. Results are not guaranteed; not betting advice.",
+"แดชบอร์ด":"Dashboard","คู่แข่ง":"Fixtures","ข่าว":"News","สแกน":"Scan","เมนูหลัก":"Main menu","เลือกลีก":"Choose league","รีเฟรชข้อมูล":"Refresh data","เปลี่ยนภาษา":"Change language","สลับโหมดสว่าง/มืด":"Toggle light/dark mode",
+"ข่าวฟุตบอลล่าสุด":"Latest football news","เริ่มใช้งาน":"Get started","เลือกวิธีดูผล":"Choose how to view","จำนวนคู่":"Matches","ตามลำดับในรูป":"In image order","ตลาดมองสูสีที่สุด":"Closest odds","ตลาดเอียงข้างชัดที่สุด":"Clearest favourite","ดูผล":"Show","ยกเลิก":"Cancel",
+"ดึงข้อมูลจริงไม่ได้":"Couldn't load live data","ลองใหม่":"Retry","อัปเดต":"Updated","ประตูได้และเสีย":"Goals for & against",
+"กำลังเตรียมรูป…":"Preparing images…","แนบรูปแล้ว:":"Images attached:","กำลังอ่านตาราง… อาจใช้เวลาครู่หนึ่ง":"Reading the table… this may take a moment","· ราคา":"· Odds",
+"อ่านได้":"Read","คู่ แสดง":"matches, showing","คู่ (เฉพาะคู่ที่เห็นราคา 1X2 ชัด)":"matches (only clearly legible 1X2 odds)",
+"ไม่พบราคา 1X2 ที่อ่านได้ชัด ลองแคปให้ใหญ่ขึ้นหรือครอปทีละลีก":"No clearly legible 1X2 odds found. Try a larger screenshot or crop one league at a time."};
+Object.assign(EN,{"บิลและประวัติ":"Slips & history","บิลของฉัน":"My slips","ประวัติการทำรายการ":"Activity history","บันทึกไว้ในเครื่องนี้เท่านั้น บิลคือใบสรุปผลวิเคราะห์ ไม่ใช่การวางเดิมพัน":"Saved on this device only. A slip is an analysis summary, not a bet.","เลือกวิธีดูผลอีกครั้ง":"Choose view again","บิล":"Slips"});
+var KS=Object.keys(EN).filter(function(k){return k.length>=5}).sort(function(a,b){return b.length-a.length});
+var lang=(function(){try{return localStorage.getItem("lang")||"th"}catch(e){return"th"}})(),last,lastN,vision;
+function L(a,b){return lang==="en"?b:a}
+function LC(){return lang==="en"?"en-GB":"th-TH"}
+function T(s){var t=s.trim();if(EN.hasOwnProperty(t))return s.replace(t,function(){return EN[t]});
+  for(var i=0;i<KS.length;i++)if(s.indexOf(KS[i])>-1)s=s.split(KS[i]).join(EN[KS[i]]);return s}
+function xn(n){if(n.nodeType===3){if(/^(SCRIPT|STYLE)$/.test(n.parentNode&&n.parentNode.tagName)||(n.parentNode&&n.parentNode.closest&&n.parentNode.closest(".nx")))return;if(n.__o===undefined){if(!n.data.trim())return;n.__o=n.data}var v=lang==="en"?T(n.__o):n.__o;if(n.data!==v)n.data=v;return}
+  if(n.nodeType!==1)return;var w=document.createTreeWalker(n,4),x;while(x=w.nextNode())xn(x)}
+function xa(){["aria-label","placeholder"].forEach(function(a){document.querySelectorAll("["+a+"]").forEach(function(e){var k="__"+a;if(e[k]===undefined)e[k]=e.getAttribute(a);e.setAttribute(a,lang==="en"?T(e[k]):e[k])})})}
+new MutationObserver(function(r){r.forEach(function(m){m.addedNodes.forEach(xn);if(m.type==="characterData")xn(m.target)})}).observe(document.body,{childList:true,subtree:true,characterData:true});
+function setLang(l){lang=l;try{localStorage.setItem("lang",l)}catch(e){}document.documentElement.lang=l;$("#lg").textContent=l==="en"?"ไทย":"EN";xn(document.body);xa();if(last)render(last);if(lastN)drawNews(lastN)}
+var SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',MOON='<svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>';
+function paint(t){document.documentElement.dataset.theme=t;$("#tg").innerHTML=t==="dark"?SUN:MOON;var m=document.querySelector("meta[name=theme-color]");if(m)m.content=t==="dark"?"#0e1014":"#f4f5f7";}
+$("#tg").onclick=function(){var t=document.documentElement.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem("theme",t)}catch(e){}paint(t)};
+$("#lg").onclick=function(){setLang(lang==="en"?"th":"en")};
+var code=localStorage.getItem("ac")||"";
+async function api(p,o){o=o||{};
+  var r=await fetch(p,{method:o.method||"GET",body:o.body,headers:{"content-type":"application/json","x-access-code":code}});
+  var j=await r.json().catch(function(){return{}});
+  if(r.status===401){code=prompt(L("ใส่รหัสเข้าใช้","Enter access code"))||"";localStorage.setItem("ac",code);if(!code)throw new Error(L("ต้องใส่รหัสเข้าใช้","Access code required"));return api(p,o)}
+  if(!r.ok)throw new Error(j.error||(L("ผิดพลาด ","Error ")+r.status));return j}
+function pts(f){return f.split("").reduce(function(a,c){return a+(c==="W"?3:c==="D"?1:0)},0)}
+function chips(s){return '<div class="form">'+s.split("").map(function(c){return '<i class="'+c+'">'+(c==="W"?L("ช","W"):c==="D"?L("ส","D"):L("พ","L"))+'</i>'}).join("")+'</div>'}
+function team(n,f){return '<div><div class="k">'+esc(n)+'</div>'+(f?chips(f.form)+'<div class="k">ประตูได้/เสีย '+f.gf+' / '+f.ga+'</div>':'<div class="k">ไม่มีข้อมูล</div>')+'</div>'}
+function pct(o){var i=o.map(function(x){return 1/x}),s=i[0]+i[1]+i[2];return i.map(function(x){return x/s*100})}
+function bar(o){var p=pct(o);return '<div class="pitch" data-w="'+p.map(function(x){return x.toFixed(1)}).join(",")+'"><div class="h">'+p[0].toFixed(0)+'%</div><div class="d">'+p[1].toFixed(0)+'%</div><div class="a">'+p[2].toFixed(0)+'%</div></div><div class="lg3"><span>เจ้าบ้าน</span><span>เสมอ</span><span>ทีมเยือน</span></div>'}
+function growBars(root){requestAnimationFrame(function(){requestAnimationFrame(function(){root.querySelectorAll(".pitch").forEach(function(b){var w=b.dataset.w.split(",");b.querySelectorAll("div").forEach(function(d,i){d.style.width=w[i]+"%"})})})})}
+function line(id,v,ymax){var pts=v.map(function(y,i){return[10+i*(300/(v.length-1)),110-y/ymax*90]});$(id).setAttribute("d","M"+pts.map(function(p){return p[0].toFixed(1)+" "+p[1].toFixed(1)}).join("L"))}
+
+function animDash(){
+  document.querySelectorAll(".num").forEach(function(n){var t=+n.dataset.n,dp=+(n.dataset.d||0),t0=performance.now();
+    (function s(now){var k=reduce?1:Math.min(1,(now-t0)/900),e=1-Math.pow(1-k,3);n.textContent=(t*e).toFixed(dp);if(k<1)requestAnimationFrame(s)})(t0)});
+  ["#p1","#p2"].forEach(function(id,i){var l=$(id);if(!l.getAttribute("d"))return;var L=l.getTotalLength();l.style.transition="none";l.style.strokeDasharray=L;l.style.strokeDashoffset=reduce?0:L;
+    if(!reduce)requestAnimationFrame(function(){requestAnimationFrame(function(){l.style.transition="stroke-dashoffset 1.3s ease "+i*.25+"s";l.style.strokeDashoffset=0})})})}
+
+function mcard(m){var ph=m.hf?pts(m.hf.form):0,pa=m.af?pts(m.af.form):0,w=ph+pa?ph/(ph+pa)*100:50;
+  return '<div class="card"><div class="tm"><div class="tn">'+esc(m.home)+'</div><div class="vs">'+new Date(m.date).toLocaleTimeString(LC(),{hour:"2-digit",minute:"2-digit"})+L(" น.","")+'</div><div class="tn r">'+esc(m.away)+'</div></div><div class="two">'+team("เจ้าบ้าน",m.hf)+team("ทีมเยือน",m.af)+'</div>'+(m.hf&&m.af?'<div class="eb"><i style="width:'+w.toFixed(0)+'%"></i></div><div class="k eh"><span>'+ph+L(" แต้ม"," pts")+'</span><span>แต้มฟอร์ม 5 นัดล่าสุด</span><span>'+pa+L(" แต้ม"," pts")+'</span></div>':'')+'<button class="gh ai" data-h="'+esc(m.home)+'" data-a="'+esc(m.away)+'">วิเคราะห์ด้วย AI</button></div>'}
+function mlist(M){var day="",h="";M.forEach(function(m){var d=new Date(m.date).toLocaleDateString(LC(),{weekday:"long",day:"numeric",month:"long"});if(d!==day){day=d;h+='<div class="dh">'+d+'</div>'}h+=mcard(m)});return h||'<p class="note">ไม่มีโปรแกรมแข่งที่กำลังจะมาในลีกนี้</p>'}
+function render(d){last=d;
+  var M=d.matches,t=M.filter(function(m){return m.hf&&m.af});
+  var avg=t.length?t.reduce(function(s,m){return s+(m.hf.gf+m.hf.ga+m.af.gf+m.af.ga)/2},0)/t.length:0;
+  var diff=function(m){return Math.abs(pts(m.hf.form)-pts(m.af.form))},close=t.filter(function(m){return diff(m)<=2});
+  $("#t1").dataset.n=M.length;$("#t2").dataset.n=avg.toFixed(1);$("#t3").dataset.n=close.length;
+  $("#hn").textContent=d.name;$("#hp").textContent="อัปเดต "+new Date().toLocaleTimeString(LC(),{hour:"2-digit",minute:"2-digit"})+" · football-data.org";
+  var c=t.filter(function(m){return m.hf.gfs&&m.hf.gfs.length>1})[0];$("#cp").hidden=!c;
+  if(c){var mx=Math.max.apply(null,[3].concat(c.hf.gfs,c.hf.gas));line("#p1",c.hf.gfs,mx);line("#p2",c.hf.gas,mx);$("#ct").textContent=c.home+": ประตูได้และเสีย "+c.hf.gfs.length+" นัดล่าสุด"}
+  $("#fl").innerHTML=t.slice().sort(function(a,b){return diff(a)-diff(b)}).slice(0,4).map(function(m){return '<div class="row"><b>'+esc(m.home)+' vs '+esc(m.away)+'</b><div class="two">'+team(m.home,m.hf)+team(m.away,m.af)+'</div></div>'}).join("")||'<p class="note">ยังไม่มีข้อมูลฟอร์ม</p>';
+  $("#mlist").innerHTML=mlist(M);
+  animDash()}
+async function load(){
+  $("#bn").hidden=true;$("#hp").textContent="กำลังโหลดข้อมูลจริง…";$("#mlist").innerHTML=$("#fl").innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+  try{render(await api("/api/matches?comp="+cur))}
+  catch(e){$("#bn").hidden=false;$("#bn").innerHTML="<b>ดึงข้อมูลจริงไม่ได้</b>"+esc(e.message)+'<br><button id="rt">ลองใหม่</button>';$("#rt").onclick=load;$("#hp").textContent="ยังไม่มีข้อมูล";$("#mlist").innerHTML="";$("#fl").innerHTML=""}}
+function drawNews(d){var ok=function(u){return/^https?:\/\//.test(u)?u:"#"};
+  $("#nlist").innerHTML=d.items.map(function(n,i){return '<a class="card news" style="animation-delay:'+i*70+'ms;color:inherit;text-decoration:none" href="'+esc(ok(n.link))+'" target="_blank" rel="noopener"><b>'+esc(n.title)+'</b><span class="k">BBC Sport'+(n.date?" · "+new Date(n.date).toLocaleDateString(LC(),{dateStyle:"medium"}):"")+'</span></a>'}).join("");
+}
+async function loadNews(){
+  try{var d=await api("/api/news");lastN=d;drawNews(d);
+  }catch(e){$("#nlist").innerHTML='<div class="bn">โหลดข่าวไม่ได้: '+esc(e.message)+'</div>'}}
+
+// สแกนรูป
+var sel=$("#cnt"),images=[];for(var i=1;i<=12;i++)sel.add(new Option(i,i,i===6,i===6));
+function shrink(f){return new Promise(function(ok,no){var im=new Image();im.onload=function(){var k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.85))};im.onerror=no;im.src=URL.createObjectURL(f)})}
+$("#file").onchange=async function(e){var fs=[].slice.call(e.target.files);if(!fs.length)return;if(vision===false){$("#nokey").hidden=false;e.target.value="";return}$("#sout").innerHTML='<p class="note">กำลังเตรียมรูป…</p>';try{images=await Promise.all(fs.map(shrink))}catch(x){e.target.value="";$("#sout").innerHTML='<div class="bn">เปิดรูปนี้ไม่ได้ ลองใช้ JPG หรือ PNG</div>';return}e.target.value="";$("#again").hidden=false;$("#sout").innerHTML='<div class="thr">'+images.map(function(u){return'<img class="th" alt="" src="'+u+'">'}).join("")+'</div><p class="note">แนบรูปแล้ว: '+fs.length+'</p>';$("#sd").showModal()};
+$("#again").onclick=function(){$("#sd").showModal()};
+$("#cx").onclick=function(){$("#sd").close()};
+var vv=function(x){return x==null?"-":x};
+function rawCard(m){var a=m.ah,o=m.ou,x=m.x12,t="";
+  if(a)t+='<div class="k">AH: '+esc((a.fav&&a.fav!=="none"?a.fav+" ":"")+vv(a.line))+' · '+esc(vv(a.home))+' / '+esc(vv(a.away))+'</div>';
+  if(o)t+='<div class="k">O/U '+esc(vv(o.line))+' · '+esc(vv(o.over))+' / '+esc(vv(o.under))+'</div>';
+  return '<div class="card"><h3>'+esc(m.home)+' vs '+esc(m.away)+'</h3><div class="k">'+esc(m.league||"")+'</div>'+t+(Array.isArray(x)&&x.length===3&&x.every(function(v){return v>1})?bar(x):"")+'</div>'}
+$("#run").onclick=async function(){
+  var n=+sel.value,mode=document.querySelector("input[name=mode]:checked").value;$("#sd").close();$("#sout").innerHTML='<div class="sk"></div><div class="sk"></div><p class="note">กำลังอ่านตาราง… อาจใช้เวลาครู่หนึ่ง</p>';
+  try{var f=(await api("/api/read-odds",{method:"POST",body:JSON.stringify({images:images})})).matches.filter(function(m){return m&&m.home&&m.away&&(m.ah||m.ou||m.x12)});
+    if(!f.length){$("#sout").innerHTML='<p class="note">ไม่พบราคาที่อ่านได้ชัด ลองแคปให้ใหญ่ขึ้นหรือครอปทีละลีก</p>';return}
+    if(mode==="raw"){record(L("อ่านราคาจากรูป "+f.length+" คู่","Read prices: "+f.length),f.map(function(m){return m.home+" vs "+m.away}).join("\n"));$("#sout").innerHTML=f.map(rawCard).join("");growBars($("#sout"));return}
+    $("#sout").innerHTML='<div class="sk"></div><p class="note">กำลังให้ AI วิเคราะห์จากสถิติและค่าน้ำ… ('+f.length+')</p>';
+    var r=await api("/api/picks",{method:"POST",body:JSON.stringify({matches:f,count:n,lang:lang})});saveBill(f,r.text);record(L("วิเคราะห์จากรูป "+f.length+" คู่","Image analysis: "+f.length),r.text);
+    $("#sout").innerHTML='<div class="b a nx" style="max-width:100%">'+fmt(r.text)+'</div><p class="note">AI วิเคราะห์จากสถิติ (ฟอร์ม 5 นัดล่าสุด) และราคาที่อ่านจากรูป ไม่รับประกันผล ไม่ใช่คำแนะนำให้เดิมพัน</p>'
+  }catch(e){$("#sout").innerHTML='<div class="bn">'+esc(e.message)+'</div>'}};
+var hist=[];
+function fmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^[-*] /gm,"• ").replace(/\n/g,"<br>")}
+function bub(c,t,id){var d=document.createElement("div");d.className="b nx "+c;if(id)d.id=id;d.innerHTML=t;$("#chat").appendChild(d);d.scrollIntoView({block:"end",behavior:"smooth"});return d}
+function ctx(){if(!last)return"";var f=function(t,x){return t+": "+(x?"form "+x.form+", avg goals for/against "+x.gf+"/"+x.ga:"no data")};
+  return last.name+"\n"+last.matches.map(function(m){return m.home+" vs "+m.away+" ("+m.date.slice(0,10)+") | "+f(m.home,m.hf)+" | "+f(m.away,m.af)}).join("\n")}
+async function ask(q){q=(q||"").trim();if(!q)return;$("#q").value="";hist.push({role:"user",text:q});bub("u",esc(q));var w=bub("a",L("กำลังคิด…","Thinking…"));w.classList.remove("nx");
+  try{var r=await api("/api/ai",{method:"POST",body:JSON.stringify({messages:hist,context:ctx(),lang:lang})});hist.push({role:"assistant",text:r.text});w.classList.add("nx");w.innerHTML=fmt(r.text);record(L("ถาม AI: ","Asked AI: ")+q.slice(0,60),r.text)}
+  catch(e){hist.pop();w.innerHTML=esc(e.message)}}
+$("#qs").onclick=function(){ask($("#q").value)};
+$("#q").onkeydown=function(e){if(e.key==="Enter")ask(this.value)};
+$("#qc").onclick=function(e){var b=e.target.closest("button");if(b)ask(lang==="en"?b.dataset.e:b.dataset.q)};
+$("#mlist").onclick=function(e){var b=e.target.closest(".ai");if(!b)return;location.hash="#ai";ask(L("วิเคราะห์คู่ ","Analyse ")+b.dataset.h+" vs "+b.dataset.a+L(" จากฟอร์มและสถิติที่มี"," using the form and stats available"))};
+$("#mc").onclick=function(){var o=["#o1","#o2","#o3"].map(function(i){return parseFloat($(i).value.replace(",","."))});
+  if(!o.every(function(x){return x>1}))return void($("#mout").innerHTML='<div class="bn" style="margin-top:12px">ราคาต้องเป็นตัวเลขมากกว่า 1</div>');
+  var mg=(1/o[0]+1/o[1]+1/o[2]-1)*100;
+  $("#mout").innerHTML='<div class="card" style="margin-top:12px"><h3>'+esc($("#mh").value||"-")+' vs '+esc($("#ma").value||"-")+'</h3><div class="k">'+o.join(" / ")+' · ส่วนต่างตลาด '+mg.toFixed(1)+'%</div>'+bar(o)+'</div>';growBars($("#mout"));record(L("คำนวณราคา: ","Odds check: ")+($("#mh").value||"-")+" vs "+($("#ma").value||"-"),o.join(" / ")+" (margin "+mg.toFixed(1)+"%)")};
+vision=undefined;api("/api/status").then(function(r){vision=r.vision;$("#nokey").hidden=r.vision}).catch(function(){});
+var cur="PL";
+$("#comp").onclick=function(e){var b=e.target.closest("button");if(!b)return;cur=b.dataset.c;document.querySelectorAll("#comp button").forEach(function(x){x.classList.toggle("on",x===b)});b.scrollIntoView({inline:"center",block:"nearest"});load()};
+$("#rf").onclick=async function(){this.disabled=true;await Promise.all([load(),loadNews()]);this.disabled=false;toast($("#bn").hidden?L("โหลดข้อมูลแล้ว","Data loaded"):L("โหลดไม่สำเร็จ","Loading failed"))};
+
+
+function get(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v.slice(0,50)));return true}catch(e){toast(L("บันทึกในเครื่องไม่ได้","Couldn't save on this device"));return false}}
+var tt,tab="bill",armed;
+function toast(m){var t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},2500)}
+function record(title,detail){var a=get("mi_hist");a.unshift({t:Date.now(),title:title,detail:detail||""});put("mi_hist",a)}
+function saveBill(found,text){var a=get("mi_bill"),id="MI-"+Date.now().toString(36).toUpperCase();
+  a.unshift({id:id,t:Date.now(),matches:found.map(function(m){return m.home+" vs "+m.away}),text:text});
+  if(put("mi_bill",a))toast(L("บันทึกบิล "+id+" แล้ว","Saved slip "+id))}
+function drawLog(){var bill=tab==="bill",a=get(bill?"mi_bill":"mi_hist");armed=false;$("#wipe").textContent=L("ล้างรายการในแท็บนี้","Clear this tab");$("#wipe").hidden=!a.length;
+  $("#logbox").innerHTML='<div class="nx">'+(a.map(function(x,i){var when=new Date(x.t).toLocaleString(LC(),{dateStyle:"medium",timeStyle:"short"});
+    return '<details class="card"><summary>'+esc(bill?x.id:x.title)+'<div class="k">'+when+(bill?" · "+L("อ่านได้ ","")+x.matches.length+L(" คู่"," matches"):"")+'</div></summary><div class="bill">'+
+    (bill?fmt(x.text)+'<div class="acts"><button data-copy="'+i+'">'+L("คัดลอก / แชร์","Copy / share")+'</button><button class="gh" data-del="'+i+'">'+L("ลบบิล","Delete")+'</button></div>':fmt(x.detail||x.title))+'</div></details>'}).join("")||
+    '<p class="note">'+(bill?L('ยังไม่มีบิล ไปที่หน้า "สแกน" แนบรูปราคา แล้วเลือก "คู่ที่ AI เลือกให้"','No slips yet. Scan a price image and choose AI picks.'):L("ยังไม่มีรายการ","Nothing yet"))+'</p>')+'</div>'}
+$("#tabs").onclick=function(e){var b=e.target.closest("button");if(!b)return;tab=b.dataset.t;document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x===b)});drawLog()};
+$("#wipe").onclick=function(){if(!armed){armed=true;this.textContent=L("กดอีกครั้งเพื่อยืนยันการลบ","Tap again to confirm");return}put(tab==="bill"?"mi_bill":"mi_hist",[]);drawLog()};
+$("#logbox").onclick=async function(e){var d=e.target.dataset,a=get("mi_bill");
+  if(d.del!==undefined){if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent=L("ยืนยันลบ","Confirm");return}a.splice(+d.del,1);put("mi_bill",a);drawLog()}
+  if(d.copy!==undefined){var x=a[+d.copy],txt=x.id+"\n"+x.text;try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);toast(L("คัดลอกแล้ว","Copied"))}}catch(err){if(err.name!=="AbortError")toast(L("คัดลอกไม่ได้","Couldn't copy"))}}};
+var V=["dash","matches","news","ai","scan","log"];
+function route(){var h=(location.hash||"#dash").slice(1),id=V.indexOf(h)<0?"dash":h;
+  document.querySelectorAll(".v").forEach(function(v){v.classList.toggle("on",v.id==="v-"+id)});
+  document.querySelectorAll("nav a").forEach(function(a){a.classList.toggle("on",a.getAttribute("href")==="#"+id)});
+  $("#comp").hidden=!(id==="dash"||id==="matches");window.scrollTo(0,0);if(id==="dash")animDash();if(id==="log")drawLog()}
+addEventListener("hashchange",route);route();
+
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");
+paint(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));setLang(lang);
+load();loadNews();
+</script>
+</body>
+</html>
