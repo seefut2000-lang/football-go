@@ -8,6 +8,7 @@
 <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
 <style>
 
@@ -633,6 +634,61 @@ var fanDraw=drawFan;drawFan=function(){if(!squads[cur])return;var md=curWeek(),d
   h.insertAdjacentHTML("afterend",'<div class="chips wrap">'+Array.from(document.querySelectorAll("#comp button")).map(function(b){return '<button class="'+(b.dataset.c===cur?"on":"")+'" data-lg="'+b.dataset.c+'">'+esc(b.textContent)+'</button>'}).join("")+'</div><div class="chips wrap">'+rounds().slice(0,6).map(function(r){return '<button class="'+(r===md?"on":"")+'" data-wk="'+r+'">'+L("สัปดาห์ ","Week ")+r+'</button>'}).join("")+'</div><p class="note">'+esc(msg)+'</p>'+(d&&d.err?'<button class="gh" data-retry>'+L("ลองใหม่","Retry")+'</button>':''))};
 $("#flist").addEventListener("click",function(e){var w=e.target.closest("[data-wk]"),g=e.target.closest("[data-lg]");
   if(w){weekSel[cur]=+w.dataset.wk;drawFan()}if(g)$('#comp [data-c="'+g.dataset.lg+'"]').click();if(e.target.closest("[data-retry]")){delete weekData[cur+curWeek()];drawFan()}});
+/* ===== ห้องแฟนตาซีกับเพื่อน ===== */
+var roomData={},roomBusy={},syncT;
+function rooms1(){return get1("mi_rooms")}
+function myRoom(){return rooms1()[cur]||null}
+function setRoom(c,r){var a=rooms1();if(r)a[c]=r;else delete a[c];set1("mi_rooms",a)}
+function syncTeam(c){var rm=rooms1()[c];if(!rm)return;clearTimeout(syncT);
+  syncT=setTimeout(function(){var t=get1("mi_fan")[c]||{f:"4-3-3",p:{},c:""};
+    api("/api/room/team",{method:"POST",body:JSON.stringify({code:rm.code,mid:rm.mid,team:t})})
+      .then(function(){delete roomData[c];if(c===cur&&!$("#flist").hidden)drawFan()})
+      .catch(function(e){toast(e.message)})},600)}
+var saveFan0=saveFan;saveFan=function(t){saveFan0(t);syncTeam(cur)};
+function fetchRoom(){var c=cur,rm=myRoom();if(!rm||roomBusy[c])return;roomBusy[c]=1;
+  api("/api/room?code="+encodeURIComponent(rm.code))
+    .then(function(r){roomData[c]={t:Date.now(),data:r}})
+    .catch(function(e){roomData[c]={t:Date.now(),err:e.message,data:(roomData[c]||{}).data}})
+    .then(function(){roomBusy[c]=0;if(c===cur&&!$("#flist").hidden)drawFan()})}
+function memberScore(m){var tm=m.team,tot=0,n=0,real=true;if(!tm||!tm.p)return{tot:0,n:0,real:true};
+  Object.keys(tm.p).forEach(function(k){var x=tm.p[k];n++;tot+=points(x,k)*(tm.c===k?2:1);
+    if(!weekGames(x).every(function(r){return new Date(r.date)>x.at}))real=false});
+  return{tot:tot,n:n,real:real}}
+function drawRoom(){var host=$("#flist");if(!host||!squads[cur])return;var rm=myRoom(),h;
+  var nick="";try{nick=localStorage.getItem("mi_nick")||""}catch(x){}
+  if(!rm){
+    h='<div class="panel" id="rm1"><h2>👥 '+L("แข่งกับเพื่อน","Play with friends")+'</h2>'+
+      '<input id="rnick" maxlength="20" placeholder="'+L("ชื่อเล่นของคุณ","Your nickname")+'" value="'+esc(nick)+'">'+
+      '<div style="display:flex;gap:8px;margin-top:8px"><input id="rname" maxlength="30" placeholder="'+L("ชื่อห้อง (ไม่ใส่ก็ได้)","Room name (optional)")+'"><button id="rmk">'+L("สร้างห้อง","Create")+'</button></div>'+
+      '<div style="display:flex;gap:8px;margin-top:8px"><input id="rcode" maxlength="6" autocapitalize="characters" placeholder="'+L("รหัสห้อง 6 ตัว","6-character code")+'" style="text-transform:uppercase"><button class="gh" id="rjn">'+L("เข้าร่วม","Join")+'</button></div>'+
+      '<p class="note">'+L("ห้องนี้ใช้กับลีกที่เลือกอยู่ตอนนี้ เพื่อนเข้าด้วยรหัส แล้วทุกคนจะเห็นอันดับแต้มรายสัปดาห์ของกันและกัน","The room is for the league selected now. Friends join with the code and everyone sees each other's weekly ranking.")+'</p></div>';
+  }else{
+    var d=roomData[cur];if(!d||Date.now()-d.t>20000)fetchRoom();
+    var ms=((d&&d.data&&d.data.members)||[]).map(function(m){var sc=memberScore(m);return{id:m.id,nick:m.nick,tot:sc.tot,n:sc.n,real:sc.real}}).sort(function(a,b){return b.tot-a.tot});
+    var anyPreview=ms.some(function(m){return m.n&&!m.real});
+    h='<div class="panel" id="rm1"><h2>👥 '+esc((d&&d.data&&d.data.name)||rm.name||"")+'</h2>'+
+      '<div class="k">'+L("รหัสห้อง ","Code ")+'<b>'+esc(rm.code)+'</b> · '+(curWeek()?L("สัปดาห์ ","Week ")+curWeek():"")+'</div>'+
+      (d&&d.err?'<div class="bn">'+esc(d.err)+'</div>':"")+
+      (ms.length?ms.map(function(m,i){return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--ln)'+(m.id===rm.uid?';font-weight:700':'')+'"><span style="width:22px">'+(i===0&&m.n?"🥇":i+1)+'</span><span style="flex:1">'+esc(m.nick)+(m.id===rm.uid?L(" (คุณ)"," (you)"):"")+'</span><span class="k">'+(m.n?(m.real?"":"👀 ")+m.n+"/11":L("ยังไม่จัดทีม","no team"))+'</span><b style="min-width:34px;text-align:right">'+(m.n?m.tot:"-")+'</b></div>'}).join(""):(d?"":'<div class="sk"></div>'))+
+      (anyPreview?'<p class="note">'+L("👀 = เลือกทีมหลังแมตช์สัปดาห์นี้เริ่มแล้ว แต้มเป็นการดูย้อนหลัง ไม่นับอันดับจริง","👀 = team was picked after this week's matches started, so points are a preview only")+'</p>':"")+
+      '<div style="display:flex;gap:8px;margin-top:10px"><button id="rcp">'+L("คัดลอกรหัส","Copy code")+'</button><button class="gh" id="rrf">'+L("รีเฟรช","Refresh")+'</button><button class="gh" id="rlv">'+L("ออกจากห้อง","Leave")+'</button></div></div>';
+  }
+  var old=$("#rm1");if(old)old.remove();host.insertAdjacentHTML("beforeend",h)}
+var fanDraw2=drawFan;drawFan=function(){fanDraw2();drawRoom()};
+$("#flist").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||!b.id)return;var rm=myRoom();
+  if(b.id==="rmk"||b.id==="rjn"){var nick=($("#rnick").value||"").trim();if(!nick)return toast(L("ใส่ชื่อเล่นก่อน","Enter a nickname first"));
+    try{localStorage.setItem("mi_nick",nick)}catch(x){}
+    var job=b.id==="rmk"?api("/api/room/create",{method:"POST",body:JSON.stringify({nick:nick,name:$("#rname").value.trim(),comp:cur})}):api("/api/room/join",{method:"POST",body:JSON.stringify({code:($("#rcode").value||"").trim().toUpperCase(),nick:nick})});
+    b.disabled=true;
+    job.then(function(r){setRoom(r.comp,{code:r.code,mid:r.mid,uid:r.uid,name:r.name});delete roomData[r.comp];syncTeam(r.comp);record(L("เข้าห้องแฟนตาซี: ","Fantasy room: ")+r.name);
+      if(r.comp!==cur){var c=$('#comp [data-c="'+r.comp+'"]');if(c)c.click()}else drawFan();
+      toast(L("เข้าห้อง ","Joined ")+r.name)})
+     .catch(function(x){b.disabled=false;toast(x.message)});return}
+  if(!rm)return;
+  if(b.id==="rrf"){delete roomData[cur];drawFan()}
+  if(b.id==="rcp"){var t=rm.code;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast(L("คัดลอกรหัสแล้ว: ","Copied: ")+t)}).catch(function(){toast(L("รหัสห้อง: ","Room code: ")+t)})}
+  if(b.id==="rlv"&&confirm(L("ออกจากห้องนี้? ทีมของคุณจะถูกลบออกจากอันดับ","Leave this room? Your team will be removed from the ranking."))){var c=cur;
+    api("/api/room/leave",{method:"POST",body:JSON.stringify({code:rm.code,mid:rm.mid})}).catch(function(){}).then(function(){setRoom(c,null);delete roomData[c];if(c===cur)drawFan()})}});
 if(fav.comp){cur=fav.comp;document.querySelectorAll("#comp button").forEach(function(x){x.classList.toggle("on",x.dataset.c===cur)})}
 var V=["dash","matches","news","ai","scan","log"];
 function route(){var h=(location.hash||"#dash").slice(1),id=V.indexOf(h)<0?"dash":h;
