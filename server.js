@@ -31,7 +31,7 @@ async function league(code){
   const matches=sch.matches.filter(m=>m.homeTeam.id&&m.awayTeam.id)
     .sort((a,b)=>new Date(a.utcDate)-new Date(b.utcDate)).slice(0,12)
     .map(m=>({id:m.id,date:m.utcDate,home:m.homeTeam.shortName||m.homeTeam.name,away:m.awayTeam.shortName||m.awayTeam.name,hc:m.homeTeam.crest,ac:m.awayTeam.crest,hf:form(m.homeTeam.id),af:form(m.awayTeam.id)}));
-  const results=fin.matches.filter(m=>m.score.fullTime.home!=null).slice(-60).reverse().map(m=>({id:m.id,date:m.utcDate,home:m.homeTeam.shortName||m.homeTeam.name,away:m.awayTeam.shortName||m.awayTeam.name,hc:m.homeTeam.crest,ac:m.awayTeam.crest,hs:m.score.fullTime.home,as:m.score.fullTime.away}));
+  const results=fin.matches.filter(m=>m.score.fullTime.home!=null).slice(-100).reverse().map(m=>({id:m.id,md:m.matchday,date:m.utcDate,home:m.homeTeam.shortName||m.homeTeam.name,away:m.awayTeam.shortName||m.awayTeam.name,hc:m.homeTeam.crest,ac:m.awayTeam.crest,hs:m.score.fullTime.home,as:m.score.fullTime.away}));
   return {code,results,name:(fin.competition&&fin.competition.name)||code,matches,table:Object.keys(teams).map(id=>{const x=teams[id],c=k=>x.r.filter(v=>v===k).length;return {team:x.n,...form(id),p:x.r.length,w:c('W'),d:c('D'),l:c('L'),gd:sum(x.gf)-sum(x.ga),scored:sum(x.gf),pts:c('W')*3+c('D')};})};
 }
 
@@ -110,6 +110,10 @@ http.createServer(async(req,res)=>{
       if(u.pathname==='/api/status') return send(200,{football:!!FD,vision:!!(AK||GK)});
       if(u.pathname==='/api/news') return send(200,{items:await news()});
       if(u.pathname==='/api/matches'){const code=(u.searchParams.get('comp')||'PL').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); return send(200,await league(code));}
+      if(u.pathname==='/api/squads'){const code=(u.searchParams.get('comp')||'PL').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); const d=await fd(`/competitions/${code}/teams`,21600000);
+        return send(200,{teams:(d.teams||[]).map(t=>({team:t.shortName||t.name,crest:t.crest,squad:(t.squad||[]).map(p=>({id:p.id,n:p.name,pos:p.position||''}))}))});}
+      if(u.pathname==='/api/scorers'){const code=(u.searchParams.get('comp')||'PL').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); const d=await fd(`/competitions/${code}/scorers?limit=${u.searchParams.get('all')?500:10}${+u.searchParams.get('matchday')?'&matchday='+ +u.searchParams.get('matchday'):''}`);
+        return send(200,{items:(d.scorers||[]).map(x=>({id:x.player.id,name:x.player.name,team:x.team.shortName||x.team.name,crest:x.team.crest,goals:x.goals||0,assists:x.assists,played:x.playedMatches}))});}
       if(u.pathname==='/api/read-odds'&&req.method==='POST'){
         if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY (ต้องใช้เมื่ออยากให้แอปอ่านรูปเอง)'});
         let b=''; for await(const c of req){b+=c; if(b.length>25e6) return send(413,{error:'ไฟล์ใหญ่เกินไป'});}
