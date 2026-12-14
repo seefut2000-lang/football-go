@@ -326,7 +326,7 @@ td.pt{font-weight:700;font-size:1rem}
     <button id="mc">คำนวณ</button><div id="mout"></div></div>
   <p class="note">แอปอ่านราคาต่อรองและค่าน้ำจากรูป แล้วให้ AI เทียบกับสถิติฟอร์มทีมเพื่อเลือกคู่ที่น่าสนใจให้ ตรวจตัวเลขเทียบกับรูปเสมอ ไม่รับประกันผล ไม่ใช่คำแนะนำให้เดิมพัน</p></section>
 <section class="v" id="v-log"><h1 class="vh">บิลและประวัติ</h1>
-  <div class="chips wrap" id="tabs"><button class="on" data-t="bill">บิลของฉัน</button><button data-t="hist">ประวัติการทำรายการ</button></div>
+  <div class="chips wrap" id="tabs"><button class="on" data-t="bill">บิลของฉัน</button><button data-t="acc">ความแม่น</button><button data-t="hist">ประวัติการทำรายการ</button></div>
   <div id="logbox"></div><button class="gh" id="wipe" style="width:100%">ล้างรายการในแท็บนี้</button>
   <p class="note">บันทึกไว้ในเครื่องนี้เท่านั้น บิลคือใบสรุปผลวิเคราะห์ ไม่ใช่การวางเดิมพัน</p></section>
 </main>
@@ -360,6 +360,7 @@ var EN={"พรีเมียร์ลีก":"Premier League","ลาลีก
 "ไม่พบราคา 1X2 ที่อ่านได้ชัด ลองแคปให้ใหญ่ขึ้นหรือครอปทีละลีก":"No clearly legible 1X2 odds found. Try a larger screenshot or crop one league at a time."};
 Object.assign(EN,{"บิลและประวัติ":"Slips & history","บิลของฉัน":"My slips","ประวัติการทำรายการ":"Activity history","บันทึกไว้ในเครื่องนี้เท่านั้น บิลคือใบสรุปผลวิเคราะห์ ไม่ใช่การวางเดิมพัน":"Saved on this device only. A slip is an analysis summary, not a bet.","เลือกวิธีดูผลอีกครั้ง":"Choose view again","บิล":"Slips"});
 Object.assign(EN,{"สวัสดี! เราชื่อน้องโกล แตะเราได้นะ":"Hi! I am Goal. Tap me!","แตะมาสคอต":"Tap the mascot"});
+Object.assign(EN,{"ความแม่น":"Accuracy"});
 var KS=Object.keys(EN).filter(function(k){return k.length>=5}).sort(function(a,b){return b.length-a.length});
 var lang=(function(){try{return localStorage.getItem("lang")||"th"}catch(e){return"th"}})(),last,lastN,vision;
 function L(a,b){return lang==="en"?b:a}
@@ -445,7 +446,7 @@ $("#run").onclick=async function(){
     if(!f.length){$("#sout").innerHTML=(bad?'<div class="bn">'+bad+'</div>':'')+'<p class="note">ไม่พบราคาที่อ่านได้ชัด ลองแคปให้ใหญ่ขึ้นหรือครอปทีละลีก</p>';return}
     if(mode==="raw"){record(L("อ่านราคาจากรูป "+f.length+" คู่","Read prices: "+f.length),f.map(function(m){return m.home+" vs "+m.away}).join("\n"));$("#sout").innerHTML=(bad?'<div class="bn">'+bad+'</div>':"")+f.map(rawCard).join("");growBars($("#sout"));return}
     $("#sout").innerHTML='<div class="sk"></div><p class="note">กำลังให้ AI วิเคราะห์จากสถิติและค่าน้ำ… ('+f.length+')</p>';
-    var r=await api("/api/picks",{method:"POST",body:JSON.stringify({matches:f,count:n,lang:lang})});if(bad)r.text=bad+"\n\n"+r.text;saveBill(f,r.text);record(L("วิเคราะห์จากรูป "+f.length+" คู่","Image analysis: "+f.length),r.text);
+    var r=await api("/api/picks",{method:"POST",body:JSON.stringify({matches:f,count:n,lang:lang})});if(bad)r.text=bad+"\n\n"+r.text;saveBill(f,r.text);saveJr(r);record(L("วิเคราะห์จากรูป "+f.length+" คู่","Image analysis: "+f.length),r.text);
     $("#sout").innerHTML='<div class="b a nx" style="max-width:100%">'+fmt(r.text)+'</div><p class="note">AI วิเคราะห์จากสถิติ (ฟอร์ม 5 นัดล่าสุด) และราคาที่อ่านจากรูป ไม่รับประกันผล ไม่ใช่คำแนะนำให้เดิมพัน</p>'
   }catch(e){$("#sout").innerHTML='<div class="bn">'+esc(e.message)+'</div>'}};
 var hist=[];
@@ -484,7 +485,7 @@ function drawLog(){var bill=tab==="bill",a=get(bill?"mi_bill":"mi_hist");armed=f
     (bill?fmt(x.text)+'<div class="acts"><button data-copy="'+i+'">'+L("คัดลอก / แชร์","Copy / share")+'</button><button class="gh" data-del="'+i+'">'+L("ลบบิล","Delete")+'</button></div>':fmt(x.detail||x.title))+'</div></details>'}).join("")||
     '<p class="note">'+(bill?L('ยังไม่มีบิล ไปที่หน้า "สแกน" แนบรูปราคา แล้วเลือก "คู่ที่ AI เลือกให้"','No slips yet. Scan a price image and choose AI picks.'):L("ยังไม่มีรายการ","Nothing yet"))+'</p>')+'</div>'}
 $("#tabs").onclick=function(e){var b=e.target.closest("button");if(!b)return;tab=b.dataset.t;document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x===b)});drawLog()};
-$("#wipe").onclick=function(){if(!armed){armed=true;this.textContent=L("กดอีกครั้งเพื่อยืนยันการลบ","Tap again to confirm");return}put(tab==="bill"?"mi_bill":"mi_hist",[]);drawLog()};
+$("#wipe").onclick=function(){if(!armed){armed=true;this.textContent=L("กดอีกครั้งเพื่อยืนยันการลบ","Tap again to confirm");return}put(tab==="bill"?"mi_bill":tab==="acc"?"mi_jr":"mi_hist",[]);drawLog()};
 $("#logbox").onclick=async function(e){var d=e.target.dataset,a=get("mi_bill");
   if(d.del!==undefined){if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent=L("ยืนยันลบ","Confirm");return}a.splice(+d.del,1);put("mi_bill",a);drawLog()}
   if(d.copy!==undefined){var x=a[+d.copy],txt=x.id+"\n"+x.text;try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);toast(L("คัดลอกแล้ว","Copied"))}}catch(err){if(err.name!=="AbortError")toast(L("คัดลอกไม่ได้","Couldn't copy"))}}};
@@ -537,7 +538,7 @@ function predict(m){if(new Date(m.date)<=Date.now())return toast(L("เลยเ
   var old=preds[m.id]||{},v=[old.h||0,old.a||0],st=function(i){return '<div class="stp"><button class="gh" data-s="'+i+',-1" aria-label="-">−</button><b>'+v[i]+'</b><button class="gh" data-s="'+i+',1" aria-label="+">+</button></div>'};
   sheet(head(m)+'<div class="vr">'+st(0)+'<span>:</span>'+st(1)+'</div><p class="note">'+L("ตรงสกอร์ได้ 3 แต้ม ทายผลถูกได้ 1 แต้ม เล่นสนุกๆ ไม่มีเงินเกี่ยวข้อง","Exact score 3 points, right result 1. Just for fun, no money.")+'</p><button id="ps" style="width:100%">'+L("บันทึกคำทาย","Save prediction")+'</button>');
   $("#td").querySelectorAll("[data-s]").forEach(function(b){b.onclick=function(){var d=b.dataset.s.split(",");v[d[0]]=Math.max(0,Math.min(15,v[d[0]]+ +d[1]));b.parentNode.querySelector("b").textContent=v[d[0]]}});
-  $("#ps").onclick=function(){if(new Date(m.date)<=Date.now())return toast(L("เลยเวลาแข่งแล้ว","Too late"));preds[m.id]={home:m.home,away:m.away,date:m.date,h:v[0],a:v[1]};set1("mi_pred",preds);$("#td").close();drawRes();toast(L("บันทึกคำทายแล้ว","Prediction saved"));record(L("ทายสกอร์: ","Predicted: ")+m.home+" "+v[0]+"-"+v[1]+" "+m.away)}}
+  $("#ps").onclick=function(){if(new Date(m.date)<=Date.now())return toast(L("เลยเวลาแข่งแล้ว","Too late"));preds[m.id]={home:m.home,away:m.away,date:m.date,h:v[0],a:v[1]};set1("mi_pred",preds);syncPreds(last.code,[m.id]);$("#td").close();drawRes();toast(L("บันทึกคำทายแล้ว","Prediction saved"));record(L("ทายสกอร์: ","Predicted: ")+m.home+" "+v[0]+"-"+v[1]+" "+m.away)}}
 function score(){var got=0;(last.results||[]).forEach(function(r){var x=preds[r.id];if(!x||x.pts!==undefined)return;x.res=r.hs+"-"+r.as;x.pts=x.h===r.hs&&x.a===r.as?3:Math.sign(x.h-x.a)===Math.sign(r.hs-r.as)?1:0;got+=x.pts});
   set1("mi_pred",preds);if(got){$("#mb").click();$("#say").textContent=L("เย้! ทายถูก ได้ "+got+" แต้ม","Yay! You scored "+got)}}
 function drawRes(){if(!last)return;var line=function(n,v){return '<div class="sd" role="button" tabindex="0" data-team="'+esc(n)+'">'+badge(n)+'<span class="nm">'+esc(n)+'</span><b>'+v+'</b></div>'};
@@ -680,7 +681,7 @@ $("#flist").addEventListener("click",function(e){var b=e.target.closest("button"
     try{localStorage.setItem("mi_nick",nick)}catch(x){}
     var job=b.id==="rmk"?api("/api/room/create",{method:"POST",body:JSON.stringify({nick:nick,name:$("#rname").value.trim(),comp:cur})}):api("/api/room/join",{method:"POST",body:JSON.stringify({code:($("#rcode").value||"").trim().toUpperCase(),nick:nick})});
     b.disabled=true;
-    job.then(function(r){setRoom(r.comp,{code:r.code,mid:r.mid,uid:r.uid,name:r.name});delete roomData[r.comp];syncTeam(r.comp);record(L("เข้าห้องแฟนตาซี: ","Fantasy room: ")+r.name);
+    job.then(function(r){setRoom(r.comp,{code:r.code,mid:r.mid,uid:r.uid,name:r.name});delete roomData[r.comp];syncTeam(r.comp);syncPreds(r.comp);record(L("เข้าห้องแฟนตาซี: ","Fantasy room: ")+r.name);
       if(r.comp!==cur){var c=$('#comp [data-c="'+r.comp+'"]');if(c)c.click()}else drawFan();
       toast(L("เข้าห้อง ","Joined ")+r.name)})
      .catch(function(x){b.disabled=false;toast(x.message)});return}
@@ -690,6 +691,79 @@ $("#flist").addEventListener("click",function(e){var b=e.target.closest("button"
   if(b.id==="rlv"&&confirm(L("ออกจากห้องนี้? ทีมของคุณจะถูกลบออกจากอันดับ","Leave this room? Your team will be removed from the ranking."))){var c=cur;
     api("/api/room/leave",{method:"POST",body:JSON.stringify({code:rm.code,mid:rm.mid})}).catch(function(){}).then(function(){setRoom(c,null);delete roomData[c];if(c===cur)drawFan()})}});
 if(fav.comp){cur=fav.comp;document.querySelectorAll("#comp button").forEach(function(x){x.classList.toggle("on",x.dataset.c===cur)})}
+
+/* ===== สมุดบันทึกความแม่น (ตรวจผลคำแนะนำ AI อัตโนมัติ) ===== */
+function jrGet(){return get("mi_jr")}
+function jrPut(a){try{localStorage.setItem("mi_jr",JSON.stringify(a.slice(0,300)));return true}catch(e){toast(L("บันทึกในเครื่องไม่ได้","Couldn't save on this device"));return false}}
+function saveJr(r){var ps=(r&&r.picks)||[];
+  if(!ps.length){if(r&&r.picksFailed)toast(L("บันทึกลงสมุดความแม่นไม่ได้ (AI ไม่ได้ส่งรายการคู่ในรูปแบบที่อ่านได้)","Couldn't add to the accuracy journal (AI did not return a readable pick list)"));return}
+  var a=jrGet(),t=Date.now(),id=t.toString(36);
+  ps.forEach(function(p,i){a.unshift({id:id+"-"+i,t:t,home:p.home,away:p.away,league:p.league||"",market:p.market,side:p.side,line:p.line,fav:p.fav,price:p.price,conf:p.conf,fid:p.fid,comp:p.comp,date:p.date,md:p.md,res:null})});
+  if(jrPut(a))toast(L("เพิ่ม "+ps.length+" รายการลงสมุดความแม่นแล้ว","Added "+ps.length+" picks to the accuracy journal"))}
+function lineParts(s){var a=String(s==null?"":s).replace(",",".").split("/").map(function(x){return Math.abs(parseFloat(x))});return a.length&&a.length<=2&&a.every(isFinite)?a:null}
+/* ผลของ 1 รายการ: W ชนะ, HW ชนะครึ่ง, P คืนทุน, HL เสียครึ่ง, L แพ้ (ราคาแบบเอเชีย ราคาครึ่ง 0.5/1 แยกเป็นสองก้อน) */
+function settle(p,hs,as){
+  if(p.market==="x12")return(hs>as?"home":hs<as?"away":"draw")===p.side?"W":"L";
+  var parts=lineParts(p.line);if(!parts)return null;
+  var r=parts.map(function(x){var v;
+    if(p.market==="ou"){v=hs+as-x;if(p.side==="under")v=-v}
+    else{var hc=p.fav==="home"?-x:p.fav==="away"?x:0;v=p.side==="home"?hs-as+hc:as-hs-hc}
+    return v>0?1:v<0?-1:0});
+  var t=r.reduce(function(a,b){return a+b},0);
+  return t>=2||(r.length===1&&t===1)?"W":t===1?"HW":t<=-2||(r.length===1&&t===-1)?"L":t===-1?"HL":"P"}
+function jrStats(a){var c={W:0,HW:0,P:0,HL:0,L:0},d=a.filter(function(x){return x.res});d.forEach(function(x){c[x.res.o]++});
+  var hits=c.W+c.HW/2,miss=c.L+c.HL/2;return{n:d.length,c:c,rate:hits+miss?Math.round(hits/(hits+miss)*100):null,pend:a.length-d.length}}
+var CONF={high:["สูง","High"],medium:["กลาง","Medium"],low:["ต่ำ","Low"]},MK={ah:["แฮนดิแคป","Handicap"],ou:["สูง/ต่ำ","Over/Under"],x12:["1X2","1X2"]};
+function pickName(p){var d=p.line;
+  if(p.market==="ah"){var s=p.fav==="none"||!p.fav?"0":(p.fav===p.side?"-":"+")+d;return(p.side==="home"?p.home:p.away)+" "+s}
+  if(p.market==="ou")return(p.side==="over"?L("สูง ","Over "):L("ต่ำ ","Under "))+d;
+  return p.side==="draw"?L("เสมอ","Draw"):(p.side==="home"?p.home:p.away)+L(" ชนะ"," to win")}
+var OUT={W:["✅",["ชนะ","Win"]],HW:["✅½",["ชนะครึ่ง","Half win"]],P:["➖",["คืนทุน","Push"]],HL:["❌½",["เสียครึ่ง","Half loss"]],L:["❌",["แพ้","Loss"]]};
+var jrBusy=0,jrLast=0;
+async function gradeJr(force){var a=jrGet(),now=Date.now(),todo=a.filter(function(x){return !x.res&&x.fid&&x.comp&&x.date&&new Date(x.date).getTime()+3*3600e3<now});
+  if(!todo.length||jrBusy||(!force&&now-jrLast<300000))return;jrBusy=1;jrLast=now;
+  try{var r=await api("/api/grade",{method:"POST",body:JSON.stringify({items:todo.map(function(x){return{id:x.fid,comp:x.comp}})})}),ch=0,b=jrGet();
+    b.forEach(function(x){var g=!x.res&&x.fid&&r.results[x.fid];if(!g)return;var o=settle(x,g.hs,g.as);if(o){x.res={hs:g.hs,as:g.as,o:o};ch++}});
+    if(ch){jrPut(b);if(tab==="acc"&&$("#v-log").classList.contains("on"))drawAcc()}}
+  catch(e){}finally{jrBusy=0}}
+function drawAcc(){var a=jrGet(),st=jrStats(a);armed=false;$("#wipe").textContent=L("ล้างรายการในแท็บนี้","Clear this tab");$("#wipe").hidden=!a.length;
+  var by=function(key,names){return Object.keys(names).map(function(k){var x=jrStats(a.filter(function(y){return y[key]===k}));return x.n||x.pend?'<div class="row" style="display:flex;justify-content:space-between"><span>'+L(names[k][0],names[k][1])+'</span><span class="k"><b>'+(x.rate==null?"-":x.rate+"%")+'</b> · '+L("ตัดสินแล้ว ","settled ")+x.n+(x.pend?L(" · รอผล "," · pending ")+x.pend:"")+'</span></div>':""}).join("")};
+  var own=Object.keys(preds).map(function(k){return preds[k]}).filter(function(x){return x.pts!==undefined}),oh=own.filter(function(x){return x.pts>0}).length,oe=own.filter(function(x){return x.pts===3}).length;
+  var h='<div class="nx">'+(a.length?
+    '<div class="panel"><h2>'+L("คำแนะนำของ AI เทียบผลจริง","AI picks vs real results")+'</h2><div class="sg"><div><b>'+(st.rate==null?"-":st.rate+"%")+'</b>'+L("ความแม่น","Accuracy")+'</div><div><b>'+st.n+'</b>'+L("ตัดสินแล้ว","Settled")+'</div><div><b>'+st.pend+'</b>'+L("รอผล","Pending")+'</div></div>'+
+    '<p class="note">'+L("ชนะ "+st.c.W+" (ครึ่ง "+st.c.HW+") · คืนทุน "+st.c.P+" · แพ้ "+st.c.L+" (ครึ่ง "+st.c.HL+")","Win "+st.c.W+" (half "+st.c.HW+") · Push "+st.c.P+" · Loss "+st.c.L+" (half "+st.c.HL+")")+'</p>'+
+    (st.n?'<h3 style="margin:12px 0 4px">'+L("แยกตามความมั่นใจของ AI","By AI confidence")+'</h3>'+by("conf",CONF)+'<h3 style="margin:12px 0 4px">'+L("แยกตามตลาด","By market")+'</h3>'+by("market",MK):"")+
+    '<p class="note" style="margin-top:10px">'+(st.n<30?L("ตัวอย่างยังน้อย ("+st.n+" คู่) ตัวเลขนี้ยังไม่บอกอะไรมาก ต้องสะสมหลายสิบคู่ขึ้นไปก่อนถึงจะเชื่อได้","Small sample ("+st.n+" picks): this number says little yet. Collect a few dozen before trusting it."):L("ราคาตลาดตั้งมาให้ใกล้ 50/50 อยู่แล้ว ความแม่นที่ได้เกิน 55% ต่อเนื่องหลายร้อยคู่ถึงจะน่าสนใจ","Market prices are set close to 50/50, so staying above 55% over hundreds of picks would be notable."))+'</p></div>'+
+    a.map(function(x){var o=x.res&&OUT[x.res.o];return '<div class="card"><b>'+esc(x.home)+' vs '+esc(x.away)+'</b><div class="k">'+esc(pickName(x))+(x.price?" @"+esc(x.price):"")+" · "+L("ความมั่นใจ ","Confidence ")+L(CONF[x.conf][0],CONF[x.conf][1])+'</div><div class="k">'+
+      (o?o[0]+" "+L(o[1][0],o[1][1])+" · "+L("ผลจริง ","Result ")+x.res.hs+"-"+x.res.as:(x.fid?L("⏳ รอผล","⏳ Pending"):L("ตรวจผลอัตโนมัติไม่ได้ (หาคู่ในโปรแกรมไม่เจอ)","Can't auto-check (fixture not found)")))+'</div></div>'}).join("")
+    :'<p class="note">'+L('ยังไม่มีรายการ แนบรูปราคาที่หน้า "สแกน" แล้วเลือก "คู่ที่ AI เลือกให้" คำแนะนำจะถูกเก็บที่นี่และตรวจผลให้เองหลังแมตช์จบ','Nothing yet. Scan a price image and choose AI picks; they are stored here and checked automatically after the matches.')+'</p>')+
+    (own.length?'<div class="panel"><h2>'+L("ทายสกอร์ของคุณ","Your score predictions")+'</h2><div class="k">'+L("ถูกผล "+oh+" จาก "+own.length+" ("+Math.round(oh/own.length*100)+"%) · ตรงสกอร์ "+oe,"Right result "+oh+" of "+own.length+" ("+Math.round(oh/own.length*100)+"%) · exact "+oe)+'</div></div>':"")+
+    '<p class="note">'+L("เก็บไว้ในเครื่องนี้เท่านั้น เป็นสถิติความแม่นของการวิเคราะห์ ไม่ใช่การบันทึกเดิมพันหรือกำไรขาดทุน","Stored on this device only. This tracks the accuracy of the analysis, not bets or profit.")+'</p></div>';
+  $("#logbox").innerHTML=h;gradeJr()}
+var drawLog0=drawLog;drawLog=function(){if(tab==="acc")return drawAcc();drawLog0()};
+
+/* ===== อันดับทายสกอร์ในห้อง (ใช้ห้องเดิม ทายก่อนแข่ง ล็อกตอนเริ่มเตะ ไม่เกี่ยวกับเงิน) ===== */
+var boardData={},boardBusy={},boardWk={};
+function syncPreds(c,ids){var rm=rooms1()[c];if(!rm)return;var now=Date.now(),items=(ids||Object.keys(preds)).map(function(k){var x=preds[k];return x&&new Date(x.date)>now?{fid:+k,h:x.h,a:x.a}:null}).filter(Boolean).slice(0,30);if(!items.length)return;
+  api("/api/room/predict",{method:"POST",body:JSON.stringify({code:rm.code,mid:rm.mid,items:items})}).then(function(r){delete boardData[c];if(r.saved)toast(L("ส่งคำทายเข้าห้องแล้ว","Prediction sent to your room"));else if(ids&&r.late)toast(L("เลยเวลาแข่งแล้ว ส่งเข้าห้องไม่ได้","Too late to send to the room"));if(c===cur&&!$("#flist").hidden)drawFan()}).catch(function(e){toast(e.message)})}
+function fetchBoard(){var c=cur,rm=myRoom();if(!rm||boardBusy[c])return;boardBusy[c]=1;
+  api("/api/room/board?code="+encodeURIComponent(rm.code)).then(function(r){boardData[c]={t:Date.now(),data:r}}).catch(function(e){boardData[c]={t:Date.now(),err:e.message,data:(boardData[c]||{}).data}}).then(function(){boardBusy[c]=0;if(c===cur&&!$("#flist").hidden)drawFan()})}
+function drawBoard(){var host=$("#flist"),rm=myRoom(),old=$("#rm2");if(old)old.remove();if(!host||!squads[cur]||!rm)return;
+  var d=boardData[cur];if(!d||Date.now()-d.t>20000)fetchBoard();
+  var D=d&&d.data,wk=boardWk[cur]||0,rows=((D&&D.members)||[]).map(function(m){return{m:m,pts:wk?(m.wk[wk]||0):m.tot}}).sort(function(a,b){return b.pts-a.pts||b.m.exact-a.m.exact||b.m.hit-a.m.hit});
+  var h='<div class="panel" id="rm2"><h2>🎯 '+L("ทายสกอร์กับเพื่อน","Score predictions")+'</h2>'+
+    (D?'<div class="chips wrap"><button class="'+(wk?"":"on")+'" data-bw="0">'+L("รวม","Total")+'</button>'+D.weeks.map(function(w){return '<button class="'+(w===wk?"on":"")+'" data-bw="'+w+'">'+L("สัปดาห์ ","Week ")+w+'</button>'}).join("")+'</div>':"")+
+    (d&&d.err?'<div class="bn">'+esc(d.err)+'</div>':"")+(D&&D.warn?'<div class="bn">'+esc(D.warn)+'</div>':"")+
+    (rows.length?rows.map(function(x,i){var m=x.m;
+      return '<details style="border-top:1px solid var(--ln);padding:8px 0'+(m.id===rm.uid?';font-weight:700':'')+'"><summary style="display:flex;align-items:center;gap:10px;cursor:pointer"><span style="width:22px">'+(i===0&&x.pts>0?"🥇":i+1)+'</span><span style="flex:1">'+esc(m.nick)+(m.id===rm.uid?L(" (คุณ)"," (you)"):"")+'</span><span class="k">'+L("ตรงสกอร์ ","Exact ")+m.exact+" · "+L("ถูกผล ","Right ")+m.hit+"/"+m.n+(m.pending?" · "+L("รอแข่ง ","open ")+m.pending:"")+'</span><b style="min-width:30px;text-align:right">'+x.pts+'</b></summary>'+
+        (m.list.length?m.list.map(function(p){return '<div class="k" style="font-weight:400;padding:3px 0 0 32px">'+esc(p.home)+" <b>"+p.h+"-"+p.a+"</b> "+esc(p.away)+" · "+(p.res?L("ผลจริง ","Result ")+p.res+" · +"+p.pts:L("กำลังแข่ง/รอผล","Live / awaiting result"))+'</div>'}).join(""):'<div class="k" style="font-weight:400;padding:3px 0 0 32px">'+L("ยังไม่มีคำทายที่เปิดเผย (คำทายของแต่ละคนจะเห็นหลังเริ่มแข่ง)","No revealed predictions yet (they show after kick-off)")+'</div>')+'</details>'}).join(""):(d?"":'<div class="sk"></div>'))+
+    '<p class="note">'+L("ตรงสกอร์ 3 แต้ม ถูกผล 1 แต้ม ทายได้ก่อนเริ่มแข่งเท่านั้น และเพื่อนจะเห็นคำทายของคุณหลังแมตช์เริ่ม เล่นสนุกๆ ไม่เกี่ยวกับเงิน","Exact score 3 points, right result 1. Locked at kick-off; friends see your pick once the match starts. Just for fun, no money.")+'</p>'+
+    '<div style="display:flex;gap:8px;margin-top:10px"><button id="rgp">'+L("ไปทายสกอร์","Make predictions")+'</button><button class="gh" id="rbf">'+L("รีเฟรชอันดับ","Refresh")+'</button></div></div>';
+  var r1=$("#rm1");if(r1)r1.insertAdjacentHTML("afterend",h);else host.insertAdjacentHTML("beforeend",h)}
+var fanDraw3=drawFan;drawFan=function(){fanDraw3();drawBoard()};
+$("#flist").addEventListener("click",function(e){var w=e.target.closest("[data-bw]");if(w){boardWk[cur]=+w.dataset.bw;drawBoard();return}
+  var b=e.target.closest("button");if(!b)return;if(b.id==="rbf"){delete boardData[cur];drawFan()}if(b.id==="rgp")$('#mtab [data-m="mlist"]').click()});
+setTimeout(gradeJr,4000);
 var V=["dash","matches","news","ai","scan","log"];
 function route(){var h=(location.hash||"#dash").slice(1),id=V.indexOf(h)<0?"dash":h;
   document.querySelectorAll(".v").forEach(function(v){v.classList.toggle("on",v.id==="v-"+id)});
