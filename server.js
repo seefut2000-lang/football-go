@@ -53,22 +53,58 @@ async function ask(mime,data){
 const LG=[[/คัพ|cup/i,['PL','ELC']],[/แชมเปียนชิป|championship/i,['ELC']],[/พรีเมียร์|premier/i,['PL']],[/เซเรีย|serie a|อิตาลี/i,['SA']],[/ลาลีกา|la liga|สเปน/i,['PD']],[/บุนเดส|bundesliga|เยอรมัน/i,['BL1']],[/ลีกเอิง|ligue 1|ฝรั่งเศส/i,['FL1']],[/แชมเปียนส์|champions/i,['CL']],[/เอเรดิวิซี|eredivisie|ดัตช์|เนเธอร์/i,['DED']],[/โปรตุเกส|primeira|portug/i,['PPL']]];
 const OTHER=/สกอต|scot|ไทย|thai|รัสเซีย|russia|ยูเครน|ukrain|เวลส์|wales|welsh|ไอร์แลนด์|ireland|irish|อียิปต์|egypt|บราซิล|bra[sz]il|เอกวาดอร์|ecuador|ออสเตรีย|austria|เอเชีย|asia|afc|แอฟริกา|africa|concacaf|หญิง|women|u ?(19|21|23)/i;
 const codesFor=l=>{l=l||''; if(OTHER.test(l)) return []; const x=LG.find(([r])=>r.test(l)); return x?x[1]:[]};
-async function statsFor(ms){
-  const all=[...new Set(ms.flatMap(m=>codesFor(m.league)))], out=[], missing=all.slice(4);
-  for(const c of all.slice(0,4)){try{const d=await league(c);out.push(d.name+':\n'+d.table.map(t=>t.team+' form '+t.form+' avgGF/GA '+t.gf+'/'+t.ga).join('\n'))}catch(e){missing.push(c);console.error('stats '+c+':',e.message)}}
-  const unknown=[...new Set(ms.filter(m=>!codesFor(m.league).length).map(m=>m.league||'ไม่ระบุลีก'))];
-  return {text:out.join('\n\n'),missing,unknown};
+// คู่ที่ยังไม่แข่ง (ใช้คำขอเดียวกับ league() จึงอยู่ในแคชแล้ว ไม่เสียโควตาเพิ่ม)
+async function fixturesFor(code){
+  const d=await fd(`/competitions/${code}/matches?status=SCHEDULED`);
+  return d.matches.filter(m=>m.homeTeam.id&&m.awayTeam.id).sort((a,b)=>new Date(a.utcDate)-new Date(b.utcDate))
+    .map(m=>({id:m.id,comp:code,date:m.utcDate,md:m.matchday,home:m.homeTeam.shortName||m.homeTeam.name,away:m.awayTeam.shortName||m.awayTeam.name}));
 }
-async function llm(system,msgs){
+// ผลที่จบแล้ว (นับผล 90 นาทีถ้ามี) แปลงเป็น map ตาม id
+async function finished(code){
+  const d=await fd(`/competitions/${code}/matches?status=FINISHED`), o={};
+  d.matches.forEach(m=>{const s=m.score&&(m.score.regularTime&&m.score.regularTime.home!=null?m.score.regularTime:m.score.fullTime);
+    if(s&&s.home!=null&&s.away!=null) o[m.id]={hs:s.home,as:s.away,md:m.matchday,date:m.utcDate}});
+  return o;
+}
+async function statsFor(ms){
+  const all=[...new Set(ms.flatMap(m=>codesFor(m.league)))], out=[], fx=[], missing=all.slice(4);
+  for(const c of all.slice(0,4)){try{const d=await league(c);out.push(d.name+':\n'+d.table.map(t=>t.team+' form '+t.form+' avgGF/GA '+t.gf+'/'+t.ga).join('\n'))}catch(e){missing.push(c);console.error('stats '+c+':',e.message);continue}
+    try{fx.push(...(await fixturesFor(c)).slice(0,40))}catch(e){console.error('fixtures '+c+':',e.message)}}
+  const unknown=[...new Set(ms.filter(m=>!codesFor(m.league).length).map(m=>m.league||'ไม่ระบุลีก'))];
+  return {text:out.join('\n\n'),missing,unknown,fx};
+}
+// ===== สมุดบันทึกความแม่น: ให้ AI แนบรายการคู่ที่แนะนำแบบอ่านได้ด้วยเครื่อง (บรรทัดสุดท้าย ###PICKS) =====
+const PICKS_RULE='After the analysis, end your reply with ONE final line that begins with ###PICKS followed by a JSON array on that same line (no code fences, nothing after it), with one object per pick you recommended: {"n":<match number in the price list>,"fid":<id of the same game in the fixtures list, or null if it is not there>,"swap":<true only if the fixture\'s home team is the screenshot\'s away team>,"market":"ah|ou|x12","side":"home|away|over|under|draw","conf":"low|medium|high"}. "home"/"away" in side follow the screenshot\'s order. If you recommend nothing, write ###PICKS []. ';
+function takePicks(raw,ms,fx){
+  const i=raw.indexOf('###PICKS'); if(i<0) return {text:raw.trim(),picks:[],failed:true};
+  const text=raw.slice(0,i).trim(); let arr;
+  try{const t=raw.slice(i+8);arr=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}catch{return {text,picks:[],failed:true}}
+  if(!Array.isArray(arr)) return {text,picks:[],failed:true};
+  const byId=new Map(fx.map(f=>[f.id,f])),SIDES={ah:['home','away'],ou:['over','under'],x12:['home','draw','away']},out=[],seen=new Set();
+  for(const o of arr.slice(0,12)){
+    if(!o||typeof o!=='object') continue;
+    const n=Math.floor(+o.n),m=ms[n-1]; if(!m||!SIDES[o.market]||!SIDES[o.market].includes(o.side)) continue;
+    const f=byId.get(Math.floor(+o.fid)),sw=!!o.swap&&!!f; let line=null,price=null,fav=null;
+    if(o.market==='ah'){const a=m.ah; if(!a||a.line==null) continue; line=clean(a.line,12); fav=['home','away','none'].includes(a.fav)?a.fav:'none'; price=+(o.side==='home'?a.home:a.away)||null}
+    else if(o.market==='ou'){const a=m.ou; if(!a||a.line==null) continue; line=clean(a.line,12); price=+(o.side==='over'?a.over:a.under)||null}
+    else{const x=m.x12; if(!Array.isArray(x)||x.length!==3) continue; price=+x[['home','draw','away'].indexOf(o.side)]||null}
+    let side=o.side; if(sw){if(side==='home')side='away';else if(side==='away')side='home';if(fav==='home')fav='away';else if(fav==='away')fav='home'}
+    const key=n+o.market+side; if(seen.has(key)) continue; seen.add(key);
+    out.push({n,market:o.market,side,line,fav,price,conf:['low','medium','high'].includes(o.conf)?o.conf:'medium',fid:f?f.id:null,comp:f?f.comp:null,date:f?f.date:null,md:f?f.md:null,
+      home:f?f.home:clean(m.home,40),away:f?f.away:clean(m.away,40),league:clean(m.league,40)});
+  }
+  return {text,picks:out,failed:false};
+}
+async function llm(system,msgs,mx){
   while(msgs.length&&msgs[0].role!=='user') msgs.shift();
   if(AK){
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':AK,'anthropic-version':'2023-06-01'},
-      body:JSON.stringify({model:MODEL,max_tokens:1500,system,messages:msgs.map(m=>({role:m.role,content:m.text}))})});
+      body:JSON.stringify({model:MODEL,max_tokens:mx||1500,system,messages:msgs.map(m=>({role:m.role,content:m.text}))})});
     const j=await r.json(); if(!r.ok) throw err((j.error&&j.error.message)||'Anthropic API '+r.status,502);
     return (j.content||[]).map(c=>c.text||'').join('');
   }
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+GM+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':GK},
-    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.text}]})),generationConfig:{maxOutputTokens:2500}})});
+    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.text}]})),generationConfig:{maxOutputTokens:mx||2500}})});
   const j=await r.json(); if(!r.ok) throw err((j.error&&j.error.message)||'Gemini API '+r.status,502);
   return ((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(c=>c.text||'').join('')||'(ไม่มีคำตอบ)';
 }
@@ -104,7 +140,9 @@ async function news(){
 // ===== ห้องแฟนตาซีกับเพื่อน (เก็บเป็นไฟล์ JSON; ตั้ง DATA_DIR ชี้ไปที่ดิสก์ถาวรถ้าอยากให้ข้อมูลไม่หาย) =====
 const crypto=require('crypto');
 const DATA_DIR=process.env.DATA_DIR||path.join(__dirname,'data'),RF=path.join(DATA_DIR,'rooms.json');
-const MAX_ROOMS=500,MAX_MEMBERS=30,FORMS=['4-3-3','4-4-2','3-5-2'];
+const MAX_ROOMS=500,MAX_MEMBERS=30,MAX_PREDS=150,FORMS=['4-3-3','4-4-2','3-5-2'];
+// ทายสกอร์: ตรงสกอร์ 3 แต้ม ถูกผล (ชนะ/เสมอ/แพ้) 1 แต้ม
+const predPts=(h,a,hs,as)=>h===hs&&a===as?3:Math.sign(h-a)===Math.sign(hs-as)?1:0;
 let rooms={}; try{rooms=JSON.parse(fs.readFileSync(RF,'utf8'))}catch{}
 let saving=false,dirty=false;
 function persist(){
@@ -164,8 +202,11 @@ http.createServer(async(req,res)=>{
         const st=await statsFor(ms);
         const warn=(st.missing.length?(en?'⚠ Stats could not be loaded for: ':'⚠ ดึงสถิติไม่ได้: ')+st.missing.join(', ')+(en?' (quota may be exceeded, retry in 1 minute)':' (อาจเกินโควตา รอ 1 นาทีแล้วลองใหม่)')+'\n':'')+(st.unknown.length?(en?'⚠ No stats for these leagues: ':'⚠ แอพไม่มีสถิติของลีก: ')+st.unknown.join(', ')+'\n':'');
         const data=ms.map((m,i)=>(i+1)+'. ['+(m.league||'?')+'] '+m.home+' vs '+m.away+' | AH: '+JSON.stringify(m.ah||null)+' | O/U: '+JSON.stringify(m.ou||null)+' | 1X2: '+JSON.stringify(m.x12||null)).join('\n');
-        const sys='You are the football analyst inside the Match Insight app. The user attached bookmaker price screenshots (Asian handicap line and water prices, over/under, sometimes 1X2) and wants the matches most worth attention. Choose the best '+n+' matches. Compare what the team stats imply (last-5 form, average goals for/against) with what the prices imply (the handicap line versus the strength gap, the over/under line versus the two teams\' average goals, the water level). For each pick give: the match; the market and side that looks best (handicap side, over/under, or 1X2) with the line and price from the screenshot; confidence (low/medium/high); and 2-3 short reasons that cite the actual numbers. Then, in one line, list the other matches skipped and why. Rules: use only the numbers provided; team names in the screenshot may be Thai, so match them to the stats by meaning; if a team has no stats say so and lower the confidence; the stats cover only the last 5 league matches and ignore injuries, line-ups, rest and motivation, so mention that briefly; bookmaker prices already include the margin, so say plainly when nothing looks like value instead of forcing picks, and return fewer than '+n+' if fewer deserve attention; never promise results or use "sure win" language. Use short sections and bullets. '+(en?'Reply in English.':'ตอบเป็นภาษาไทย กระชับ');
-        return send(200,{text:(warn?warn+'\n':'')+await llm(sys,[{role:'user',text:'Prices read from the screenshot:\n'+data+'\n\nTeam stats (real data from football-data.org, may be missing for some teams):\n'+(st.text||'none available')}])});
+        const sys='You are the football analyst inside the Match Insight app. The user attached bookmaker price screenshots (Asian handicap line and water prices, over/under, sometimes 1X2) and wants the matches most worth attention. Choose the best '+n+' matches. Compare what the team stats imply (last-5 form, average goals for/against) with what the prices imply (the handicap line versus the strength gap, the over/under line versus the two teams\' average goals, the water level). For each pick give: the match; the market and side that looks best (handicap side, over/under, or 1X2) with the line and price from the screenshot; confidence (low/medium/high); and 2-3 short reasons that cite the actual numbers. Then, in one line, list the other matches skipped and why. Rules: use only the numbers provided; team names in the screenshot may be Thai, so match them to the stats by meaning; if a team has no stats say so and lower the confidence; the stats cover only the last 5 league matches and ignore injuries, line-ups, rest and motivation, so mention that briefly; bookmaker prices already include the margin, so say plainly when nothing looks like value instead of forcing picks, and return fewer than '+n+' if fewer deserve attention; never promise results or use "sure win" language. Use short sections and bullets. '+PICKS_RULE+(en?'Reply in English.':'ตอบเป็นภาษาไทย กระชับ');
+        const fxt=st.fx.map(f=>f.id+' | '+f.comp+' | '+f.home+' vs '+f.away+' | '+f.date.slice(0,16)+' UTC').join('\n');
+        const raw=await llm(sys,[{role:'user',text:'Prices read from the screenshot:\n'+data+'\n\nTeam stats (real data from football-data.org, may be missing for some teams):\n'+(st.text||'none available')+'\n\nUpcoming fixtures (id | league | home vs away | kick-off):\n'+(fxt||'none available')}],en?4000:4500);
+        const tp=takePicks(raw,ms,st.fx);
+        return send(200,{text:(warn?warn+'\n':'')+tp.text,picks:tp.picks,picksFailed:tp.failed});
       }
       if(u.pathname==='/api/ai'&&req.method==='POST'){
         if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY สำหรับผู้ช่วย AI'});
@@ -201,6 +242,44 @@ http.createServer(async(req,res)=>{
         const q=await readJson(req), code=String(q.code||'').toUpperCase().replace(/[^A-Z0-9]/g,''), r=rooms[code];
         if(r&&r.members[String(q.mid||'')]){delete r.members[q.mid]; if(!Object.keys(r.members).length) delete rooms[code]; persist()}
         return send(200,{ok:true});
+      }
+      if(u.pathname==='/api/grade'&&req.method==='POST'){
+        const q=await readJson(req,5e4),by={};
+        (q.items||[]).slice(0,300).forEach(x=>{const c=String(x&&x.comp||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5),id=Math.floor(+(x&&x.id));if(c.length>=2&&id>0)(by[c]=by[c]||new Set()).add(id)});
+        const codes=Object.keys(by),results={},failed=[];
+        for(const c of codes.slice(0,4)){try{const f=await finished(c);by[c].forEach(id=>{if(f[id])results[id]=f[id]})}catch(e){failed.push(c);console.error('grade '+c+':',e.message)}}
+        return send(200,{results,failed:failed.concat(codes.slice(4))});
+      }
+      if(u.pathname==='/api/room/predict'&&req.method==='POST'){
+        const q=await readJson(req), r=getRoom(q.code), m=r.members[String(q.mid||'')];
+        if(!m) throw err('คุณไม่ได้อยู่ในห้องนี้แล้ว',403);
+        const items=(Array.isArray(q.items)?q.items:[]).slice(0,30); let fx=[]; if(items.length) fx=await fixturesFor(r.comp);
+        const byId=new Map(fx.map(f=>[f.id,f])); m.preds=m.preds||{}; let saved=0,late=0,bad=0;
+        for(const it of items){
+          const fid=Math.floor(+(it&&it.fid)),h=Math.floor(+(it&&it.h)),a=Math.floor(+(it&&it.a)),f=byId.get(fid);
+          if(!f||!(h>=0&&h<=15)||!(a>=0&&a<=15)){bad++;continue}
+          if(new Date(f.date)<=Date.now()){late++;continue}
+          m.preds[fid]={fid,home:f.home,away:f.away,date:f.date,md:f.md,h,a,at:Date.now()}; saved++;
+        }
+        const ks=Object.keys(m.preds); if(ks.length>MAX_PREDS) ks.sort((x,y)=>new Date(m.preds[x].date)-new Date(m.preds[y].date)).slice(0,ks.length-MAX_PREDS).forEach(k=>delete m.preds[k]);
+        if(saved) persist(); return send(200,{saved,late,bad});
+      }
+      if(u.pathname==='/api/room/board'&&req.method==='GET'){
+        const r=getRoom(u.searchParams.get('code')); let fin={},warn='';
+        try{fin=await finished(r.comp)}catch(e){warn=e.message}
+        const now=Date.now(),weeks=new Set();
+        const members=Object.values(r.members).map(m=>{
+          const o={id:m.uid,nick:m.nick,tot:0,exact:0,hit:0,n:0,pending:0,wk:{},list:[]};
+          Object.values(m.preds||{}).forEach(p=>{
+            const res=fin[p.fid],started=new Date(p.date)<=now;
+            if(res){const pts=predPts(p.h,p.a,res.hs,res.as);o.n++;o.tot+=pts;if(pts===3)o.exact++;if(pts>0)o.hit++;const w=p.md||res.md;if(w){o.wk[w]=(o.wk[w]||0)+pts;weeks.add(w)}
+              o.list.push({home:p.home,away:p.away,date:p.date,h:p.h,a:p.a,res:res.hs+'-'+res.as,pts})}
+            else if(started) o.list.push({home:p.home,away:p.away,date:p.date,h:p.h,a:p.a,res:null,pts:null});
+            else o.pending++;
+          });
+          o.list.sort((x,y)=>new Date(y.date)-new Date(x.date)); o.list=o.list.slice(0,10); return o;
+        });
+        return send(200,{name:r.name,comp:r.comp,weeks:[...weeks].sort((a,b)=>b-a).slice(0,8),members,warn});
       }
       return send(404,{error:'not found'});
     }
