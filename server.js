@@ -1,0 +1,133 @@
+// Match Insight server - Node 18+, no dependencies
+const http=require('http'),fs=require('fs'),path=require('path');
+try{fs.readFileSync(path.join(__dirname,'.env'),'utf8').split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);if(m&&!process.env[m[1]])process.env[m[1]]=m[2].replace(/^["']|["']$/g,'')})}catch{}
+const PORT=process.env.PORT||3000,FD=process.env.FOOTBALL_DATA_TOKEN,AK=process.env.ANTHROPIC_API_KEY,AC=process.env.ACCESS_CODE,GK=process.env.GEMINI_API_KEY,GM=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
+const MODEL=process.env.ANTHROPIC_MODEL||'claude-sonnet-5-5';
+const cache=new Map();
+const err=(m,code)=>Object.assign(new Error(m),{code});
+
+async function fd(p,ttl=900000){
+  const hit=cache.get(p); if(hit&&Date.now()-hit.t<ttl) return hit.v;
+  if(!FD) throw err('ยังไม่ได้ตั้งค่า FOOTBALL_DATA_TOKEN ในไฟล์ .env',500);
+  const r=await fetch('https://api.football-data.org/v4'+p,{headers:{'X-Auth-Token':FD}});
+  if(!r.ok) throw err('football-data.org ตอบ '+r.status+(r.status===429?' (เรียกถี่เกินโควตา รอ 1 นาที)':r.status===403?' (token ผิด หรือลีกนี้ไม่อยู่ในแพ็กเกจฟรี)':''),r.status);
+  const v=await r.json(); cache.set(p,{t:Date.now(),v}); return v;
+}
+
+// 2 คำขอต่อ 1 ลีก (ผลที่จบแล้ว + โปรแกรมที่จะแข่ง) แล้วคำนวณฟอร์มทุกทีมเอง ประหยัดโควตา 10 คำขอ/นาที
+async function league(code){
+  const [fin,sch]=await Promise.all([fd(`/competitions/${code}/matches?status=FINISHED`),fd(`/competitions/${code}/matches?status=SCHEDULED`)]);
+  const teams={};
+  fin.matches.sort((a,b)=>new Date(a.utcDate)-new Date(b.utcDate)).forEach(m=>{
+    const h=m.score.fullTime.home,a=m.score.fullTime.away; if(h==null||a==null) return;
+    [[m.homeTeam,h,a],[m.awayTeam,a,h]].forEach(([t,gf,ga])=>{
+      const x=teams[t.id]||(teams[t.id]={n:t.shortName||t.name,r:[],gf:[],ga:[]});
+      x.r.push(gf>ga?'W':gf<ga?'L':'D'); x.gf.push(gf); x.ga.push(ga);
+    });
+  });
+  const sum=a=>a.reduce((s,n)=>s+n,0);
+  const form=id=>{const x=teams[id]; if(!x) return null; const n=Math.min(5,x.r.length);
+    return {form:x.r.slice(-n).join(''),gf:+(sum(x.gf.slice(-n))/n).toFixed(1),ga:+(sum(x.ga.slice(-n))/n).toFixed(1),gfs:x.gf.slice(-8),gas:x.ga.slice(-8)}};
+  const matches=sch.matches.filter(m=>m.homeTeam.id&&m.awayTeam.id)
+    .sort((a,b)=>new Date(a.utcDate)-new Date(b.utcDate)).slice(0,12)
+    .map(m=>({id:m.id,date:m.utcDate,home:m.homeTeam.shortName||m.homeTeam.name,away:m.awayTeam.shortName||m.awayTeam.name,hf:form(m.homeTeam.id),af:form(m.awayTeam.id)}));
+  return {code,name:(fin.competition&&fin.competition.name)||code,matches,table:Object.keys(teams).map(id=>({team:teams[id].n,...form(id)}))};
+}
+
+// ตัวเลือก: ให้ Claude อ่านตารางราคาจากรูป (ต้องมี ANTHROPIC_API_KEY)
+const PROMPT='Read this football odds screenshot (Thai bookmaker style). Return ONLY a JSON array with one object per match: {"league":"","home":"","away":"","ah":{"fav":"home|away|none","line":"0.5/1","home":1.95,"away":1.90}|null,"ou":{"line":"2.5/3","over":1.90,"under":1.90}|null,"x12":[home,draw,away]|null}. "ah" is the Asian handicap: line = the handicap the favourite gives, exactly as shown (e.g. 0, 0.5, 0.5/1, 1); home/away = the decimal prices (water) beside each side. "ou" is over/under goals. Use null for any market that is not clearly legible, and skip matches with no legible market. Copy team and league names exactly as written. No other text.';
+async function ask(mime,data){
+  if(AK){
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':AK,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:MODEL,max_tokens:3000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mime,data}},{type:'text',text:PROMPT}]}]})});
+    const j=await r.json(); if(!r.ok) throw err((j.error&&j.error.message)||'Anthropic API '+r.status,502);
+    return (j.content||[]).map(c=>c.text||'').join('');
+  }
+  // ฟรี: Google Gemini (สร้าง key ที่ aistudio.google.com)
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+GM+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':GK},
+    body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:mime,data}},{text:PROMPT}]}],generationConfig:{maxOutputTokens:4000}})});
+  const j=await r.json(); if(!r.ok) throw err((j.error&&j.error.message)||'Gemini API '+r.status,502);
+  return ((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(c=>c.text||'').join('');
+}
+const LG=[[/คัพ|cup/i,['PL','ELC']],[/แชมเปียนชิป|championship/i,['ELC']],[/พรีเมียร์|premier/i,['PL']],[/เซเรีย|serie a|อิตาลี/i,['SA']],[/ลาลีกา|la liga|สเปน/i,['PD']],[/บุนเดส|bundesliga|เยอรมัน/i,['BL1']],[/ลีกเอิง|ligue 1|ฝรั่งเศส/i,['FL1']],[/แชมเปียนส์|champions/i,['CL']],[/เอเรดิวิซี|eredivisie|ดัตช์|เนเธอร์/i,['DED']],[/โปรตุเกส|primeira|portug/i,['PPL']]];
+async function statsFor(ms){
+  const codes=[...new Set(ms.flatMap(m=>{const x=LG.find(([r])=>r.test(m.league||''));return x?x[1]:[]}))].slice(0,4), out=[];
+  for(const c of codes){try{const d=await league(c);out.push(d.name+':\n'+d.table.map(t=>t.team+' form '+t.form+' avgGF/GA '+t.gf+'/'+t.ga).join('\n'))}catch(e){}}
+  return out.join('\n\n');
+}
+async function llm(system,msgs){
+  while(msgs.length&&msgs[0].role!=='user') msgs.shift();
+  if(AK){
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':AK,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:MODEL,max_tokens:1500,system,messages:msgs.map(m=>({role:m.role,content:m.text}))})});
+    const j=await r.json(); if(!r.ok) throw err((j.error&&j.error.message)||'Anthropic API '+r.status,502);
+    return (j.content||[]).map(c=>c.text||'').join('');
+  }
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+GM+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':GK},
+    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.text}]})),generationConfig:{maxOutputTokens:2500}})});
+  const j=await r.json(); if(!r.ok) throw err((j.error&&j.error.message)||'Gemini API '+r.status,502);
+  return ((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(c=>c.text||'').join('')||'(ไม่มีคำตอบ)';
+}
+async function readOdds(images){
+  const out=[];
+  for(const img of images){
+    const m=img.match(/^data:(image\/\w+);base64,(.+)$/); if(!m) continue;
+    const t=(await ask(m[1],m[2])).replace(/```json|```/g,'').trim();
+    try{out.push(...JSON.parse(t))}catch{}
+  }
+  return out;
+}
+
+
+async function news(){
+  const k='news',hit=cache.get(k); if(hit&&Date.now()-hit.t<600000) return hit.v;
+  const r=await fetch('https://feeds.bbci.co.uk/sport/football/rss.xml',{headers:{'User-Agent':'MatchInsight/1.0'}});
+  if(!r.ok) throw err('โหลดข่าวไม่ได้ ('+r.status+')',502);
+  const x=await r.text();
+  const un=s=>s.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').trim();
+  const items=[...x.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0,10).map(m=>{
+    const g=t=>{const q=m[1].match(new RegExp('<'+t+'>([\\s\\S]*?)</'+t+'>'));return q?un(q[1]):''};
+    return {title:g('title'),link:g('link'),date:g('pubDate')};
+  });
+  cache.set(k,{t:Date.now(),v:items}); return items;
+}
+
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json'};
+http.createServer(async(req,res)=>{
+  const u=new URL(req.url,'http://x');
+  const send=(c,o,t='application/json; charset=utf-8')=>{res.writeHead(c,{'Content-Type':t});res.end((typeof o==='string'||Buffer.isBuffer(o))?o:JSON.stringify(o))};
+  try{
+    if(u.pathname.startsWith('/api/')){
+      if(AC&&req.headers['x-access-code']!==AC) return send(401,{error:'รหัสเข้าใช้ไม่ถูกต้อง'});
+      if(u.pathname==='/api/status') return send(200,{football:!!FD,vision:!!(AK||GK)});
+      if(u.pathname==='/api/news') return send(200,{items:await news()});
+      if(u.pathname==='/api/matches'){const code=(u.searchParams.get('comp')||'PL').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); return send(200,await league(code));}
+      if(u.pathname==='/api/read-odds'&&req.method==='POST'){
+        if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY (ต้องใช้เมื่ออยากให้แอปอ่านรูปเอง)'});
+        let b=''; for await(const c of req){b+=c; if(b.length>25e6) return send(413,{error:'ไฟล์ใหญ่เกินไป'});}
+        return send(200,{matches:await readOdds(JSON.parse(b).images||[])});
+      }
+      if(u.pathname==='/api/picks'&&req.method==='POST'){
+        if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY สำหรับผู้ช่วย AI'});
+        let b=''; for await(const c of req){b+=c; if(b.length>2e6) return send(413,{error:'ข้อความยาวเกินไป'});}
+        const q=JSON.parse(b), ms=(q.matches||[]).slice(0,40), n=Math.max(1,Math.min(+q.count||5,12)), en=q.lang==='en';
+        const st=await statsFor(ms);
+        const data=ms.map((m,i)=>(i+1)+'. ['+(m.league||'?')+'] '+m.home+' vs '+m.away+' | AH: '+JSON.stringify(m.ah||null)+' | O/U: '+JSON.stringify(m.ou||null)+' | 1X2: '+JSON.stringify(m.x12||null)).join('\n');
+        const sys='You are the football analyst inside the Match Insight app. The user attached bookmaker price screenshots (Asian handicap line and water prices, over/under, sometimes 1X2) and wants the matches most worth attention. Choose the best '+n+' matches. Compare what the team stats imply (last-5 form, average goals for/against) with what the prices imply (the handicap line versus the strength gap, the over/under line versus the two teams\' average goals, the water level). For each pick give: the match; the market and side that looks best (handicap side, over/under, or 1X2) with the line and price from the screenshot; confidence (low/medium/high); and 2-3 short reasons that cite the actual numbers. Then, in one line, list the other matches skipped and why. Rules: use only the numbers provided; team names in the screenshot may be Thai, so match them to the stats by meaning; if a team has no stats say so and lower the confidence; the stats cover only the last 5 league matches and ignore injuries, line-ups, rest and motivation, so mention that briefly; bookmaker prices already include the margin, so say plainly when nothing looks like value instead of forcing picks, and return fewer than '+n+' if fewer deserve attention; never promise results or use "sure win" language. Use short sections and bullets. '+(en?'Reply in English.':'ตอบเป็นภาษาไทย กระชับ');
+        return send(200,{text:await llm(sys,[{role:'user',text:'Prices read from the screenshot:\n'+data+'\n\nTeam stats (real data from football-data.org, may be missing for some teams):\n'+(st||'none available')}])});
+      }
+      if(u.pathname==='/api/ai'&&req.method==='POST'){
+        if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY สำหรับผู้ช่วย AI'});
+        let b=''; for await(const c of req){b+=c; if(b.length>2e5) return send(413,{error:'ข้อความยาวเกินไป'});}
+        const q=JSON.parse(b), en=q.lang==='en';
+        const msgs=(q.messages||[]).slice(-10).map(m=>({role:m.role==='assistant'?'assistant':'user',text:String(m.text||'').slice(0,3000)}));
+        const sys='You are the football statistics analyst inside the Match Insight app. Use ONLY the app data below (each team\'s recent form as W/D/L and average goals for/against over its last 5 league matches) plus general football knowledge. Say clearly when data is missing; never invent injuries, line-ups, odds or results. Give concise, well-structured analysis (short paragraphs or bullet points). You may discuss relative strength and likelihoods in plain terms, but never guarantee outcomes and never tell the user to place bets. '+(en?'Reply in English.':'ตอบเป็นภาษาไทย กระชับ เข้าใจง่าย')+'\n\nApp data:\n'+String(q.context||'').slice(0,8000);
+        return send(200,{text:await llm(sys,msgs)});
+      }
+      return send(404,{error:'not found'});
+    }
+    const root=path.join(__dirname,'public'), f=path.join(root,u.pathname==='/'?'index.html':u.pathname);
+    if(!f.startsWith(root)) return send(403,'forbidden','text/plain');
+    fs.readFile(f,(e,d)=>e?send(404,'not found','text/plain'):send(200,d,MIME[path.extname(f)]||'application/octet-stream'));
+  }catch(e){send(e.code>=400&&e.code<600?e.code:500,{error:e.message})}
+}).listen(PORT,()=>console.log('Match Insight พร้อมแล้วที่ http://localhost:'+PORT));
