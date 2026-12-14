@@ -30,8 +30,9 @@ async function league(code){
     return {form:x.r.slice(-n).join(''),gf:+(sum(x.gf.slice(-n))/n).toFixed(1),ga:+(sum(x.ga.slice(-n))/n).toFixed(1),gfs:x.gf.slice(-8),gas:x.ga.slice(-8)}};
   const matches=sch.matches.filter(m=>m.homeTeam.id&&m.awayTeam.id)
     .sort((a,b)=>new Date(a.utcDate)-new Date(b.utcDate)).slice(0,12)
-    .map(m=>({id:m.id,date:m.utcDate,home:m.homeTeam.shortName||m.homeTeam.name,away:m.awayTeam.shortName||m.awayTeam.name,hf:form(m.homeTeam.id),af:form(m.awayTeam.id)}));
-  return {code,name:(fin.competition&&fin.competition.name)||code,matches,table:Object.keys(teams).map(id=>({team:teams[id].n,...form(id)}))};
+    .map(m=>({id:m.id,date:m.utcDate,home:m.homeTeam.shortName||m.homeTeam.name,away:m.awayTeam.shortName||m.awayTeam.name,hc:m.homeTeam.crest,ac:m.awayTeam.crest,hf:form(m.homeTeam.id),af:form(m.awayTeam.id)}));
+  const results=fin.matches.filter(m=>m.score.fullTime.home!=null).slice(-60).reverse().map(m=>({id:m.id,date:m.utcDate,home:m.homeTeam.shortName||m.homeTeam.name,away:m.awayTeam.shortName||m.awayTeam.name,hc:m.homeTeam.crest,ac:m.awayTeam.crest,hs:m.score.fullTime.home,as:m.score.fullTime.away}));
+  return {code,results,name:(fin.competition&&fin.competition.name)||code,matches,table:Object.keys(teams).map(id=>{const x=teams[id],c=k=>x.r.filter(v=>v===k).length;return {team:x.n,...form(id),p:x.r.length,w:c('W'),d:c('D'),l:c('L'),gd:sum(x.gf)-sum(x.ga),scored:sum(x.gf),pts:c('W')*3+c('D')};})};
 }
 
 // ตัวเลือก: ให้ Claude อ่านตารางราคาจากรูป (ต้องมี ANTHROPIC_API_KEY)
@@ -39,21 +40,24 @@ const PROMPT='Read this football odds screenshot (Thai bookmaker style). Return 
 async function ask(mime,data){
   if(AK){
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':AK,'anthropic-version':'2023-06-01'},
-      body:JSON.stringify({model:MODEL,max_tokens:3000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mime,data}},{type:'text',text:PROMPT}]}]})});
+      body:JSON.stringify({model:MODEL,max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mime,data}},{type:'text',text:PROMPT}]}]})});
     const j=await r.json(); if(!r.ok) throw err((j.error&&j.error.message)||'Anthropic API '+r.status,502);
     return (j.content||[]).map(c=>c.text||'').join('');
   }
   // ฟรี: Google Gemini (สร้าง key ที่ aistudio.google.com)
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+GM+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':GK},
-    body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:mime,data}},{text:PROMPT}]}],generationConfig:{maxOutputTokens:4000}})});
+    body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:mime,data}},{text:PROMPT}]}],generationConfig:{maxOutputTokens:12000}})});
   const j=await r.json(); if(!r.ok) throw err((j.error&&j.error.message)||'Gemini API '+r.status,502);
   return ((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(c=>c.text||'').join('');
 }
 const LG=[[/คัพ|cup/i,['PL','ELC']],[/แชมเปียนชิป|championship/i,['ELC']],[/พรีเมียร์|premier/i,['PL']],[/เซเรีย|serie a|อิตาลี/i,['SA']],[/ลาลีกา|la liga|สเปน/i,['PD']],[/บุนเดส|bundesliga|เยอรมัน/i,['BL1']],[/ลีกเอิง|ligue 1|ฝรั่งเศส/i,['FL1']],[/แชมเปียนส์|champions/i,['CL']],[/เอเรดิวิซี|eredivisie|ดัตช์|เนเธอร์/i,['DED']],[/โปรตุเกส|primeira|portug/i,['PPL']]];
+const OTHER=/สกอต|scot|ไทย|thai|รัสเซีย|russia|ยูเครน|ukrain|เวลส์|wales|welsh|ไอร์แลนด์|ireland|irish|อียิปต์|egypt|บราซิล|bra[sz]il|เอกวาดอร์|ecuador|ออสเตรีย|austria|เอเชีย|asia|afc|แอฟริกา|africa|concacaf|หญิง|women|u ?(19|21|23)/i;
+const codesFor=l=>{l=l||''; if(OTHER.test(l)) return []; const x=LG.find(([r])=>r.test(l)); return x?x[1]:[]};
 async function statsFor(ms){
-  const codes=[...new Set(ms.flatMap(m=>{const x=LG.find(([r])=>r.test(m.league||''));return x?x[1]:[]}))].slice(0,4), out=[];
-  for(const c of codes){try{const d=await league(c);out.push(d.name+':\n'+d.table.map(t=>t.team+' form '+t.form+' avgGF/GA '+t.gf+'/'+t.ga).join('\n'))}catch(e){}}
-  return out.join('\n\n');
+  const all=[...new Set(ms.flatMap(m=>codesFor(m.league)))], out=[], missing=all.slice(4);
+  for(const c of all.slice(0,4)){try{const d=await league(c);out.push(d.name+':\n'+d.table.map(t=>t.team+' form '+t.form+' avgGF/GA '+t.gf+'/'+t.ga).join('\n'))}catch(e){missing.push(c);console.error('stats '+c+':',e.message)}}
+  const unknown=[...new Set(ms.filter(m=>!codesFor(m.league).length).map(m=>m.league||'ไม่ระบุลีก'))];
+  return {text:out.join('\n\n'),missing,unknown};
 }
 async function llm(system,msgs){
   while(msgs.length&&msgs[0].role!=='user') msgs.shift();
@@ -69,13 +73,17 @@ async function llm(system,msgs){
   return ((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(c=>c.text||'').join('')||'(ไม่มีคำตอบ)';
 }
 async function readOdds(images){
-  const out=[];
+  const out=[]; let failed=0, why='';
   for(const img of images){
-    const m=img.match(/^data:(image\/\w+);base64,(.+)$/); if(!m) continue;
-    const t=(await ask(m[1],m[2])).replace(/```json|```/g,'').trim();
-    try{out.push(...JSON.parse(t))}catch{}
+    const m=img.match(/^data:(image\/\w+);base64,(.+)$/); if(!m){failed++;continue}
+    try{
+      const t=await ask(m[1],m[2]), a=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
+      if(!Array.isArray(a)) throw new Error('not a list');
+      out.push(...a);
+    }catch(e){failed++; why=e.status?e.message:'AI ตอบกลับมาไม่ครบหรือผิดรูปแบบ'; console.error('read-odds:',e.message)}
   }
-  return out;
+  if(images.length&&failed===images.length) throw err('อ่านรูปไม่สำเร็จ: '+why+' ลองใหม่ หรือครอปรูปให้เล็กลง',502);
+  return {matches:out,failed};
 }
 
 
@@ -105,16 +113,17 @@ http.createServer(async(req,res)=>{
       if(u.pathname==='/api/read-odds'&&req.method==='POST'){
         if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY (ต้องใช้เมื่ออยากให้แอปอ่านรูปเอง)'});
         let b=''; for await(const c of req){b+=c; if(b.length>25e6) return send(413,{error:'ไฟล์ใหญ่เกินไป'});}
-        return send(200,{matches:await readOdds(JSON.parse(b).images||[])});
+        return send(200,await readOdds(JSON.parse(b).images||[]));
       }
       if(u.pathname==='/api/picks'&&req.method==='POST'){
         if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY สำหรับผู้ช่วย AI'});
         let b=''; for await(const c of req){b+=c; if(b.length>2e6) return send(413,{error:'ข้อความยาวเกินไป'});}
         const q=JSON.parse(b), ms=(q.matches||[]).slice(0,40), n=Math.max(1,Math.min(+q.count||5,12)), en=q.lang==='en';
         const st=await statsFor(ms);
+        const warn=(st.missing.length?(en?'⚠ Stats could not be loaded for: ':'⚠ ดึงสถิติไม่ได้: ')+st.missing.join(', ')+(en?' (quota may be exceeded, retry in 1 minute)':' (อาจเกินโควตา รอ 1 นาทีแล้วลองใหม่)')+'\n':'')+(st.unknown.length?(en?'⚠ No stats for these leagues: ':'⚠ แอพไม่มีสถิติของลีก: ')+st.unknown.join(', ')+'\n':'');
         const data=ms.map((m,i)=>(i+1)+'. ['+(m.league||'?')+'] '+m.home+' vs '+m.away+' | AH: '+JSON.stringify(m.ah||null)+' | O/U: '+JSON.stringify(m.ou||null)+' | 1X2: '+JSON.stringify(m.x12||null)).join('\n');
         const sys='You are the football analyst inside the Match Insight app. The user attached bookmaker price screenshots (Asian handicap line and water prices, over/under, sometimes 1X2) and wants the matches most worth attention. Choose the best '+n+' matches. Compare what the team stats imply (last-5 form, average goals for/against) with what the prices imply (the handicap line versus the strength gap, the over/under line versus the two teams\' average goals, the water level). For each pick give: the match; the market and side that looks best (handicap side, over/under, or 1X2) with the line and price from the screenshot; confidence (low/medium/high); and 2-3 short reasons that cite the actual numbers. Then, in one line, list the other matches skipped and why. Rules: use only the numbers provided; team names in the screenshot may be Thai, so match them to the stats by meaning; if a team has no stats say so and lower the confidence; the stats cover only the last 5 league matches and ignore injuries, line-ups, rest and motivation, so mention that briefly; bookmaker prices already include the margin, so say plainly when nothing looks like value instead of forcing picks, and return fewer than '+n+' if fewer deserve attention; never promise results or use "sure win" language. Use short sections and bullets. '+(en?'Reply in English.':'ตอบเป็นภาษาไทย กระชับ');
-        return send(200,{text:await llm(sys,[{role:'user',text:'Prices read from the screenshot:\n'+data+'\n\nTeam stats (real data from football-data.org, may be missing for some teams):\n'+(st||'none available')}])});
+        return send(200,{text:(warn?warn+'\n':'')+await llm(sys,[{role:'user',text:'Prices read from the screenshot:\n'+data+'\n\nTeam stats (real data from football-data.org, may be missing for some teams):\n'+(st.text||'none available')}])});
       }
       if(u.pathname==='/api/ai'&&req.method==='POST'){
         if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY สำหรับผู้ช่วย AI'});
