@@ -176,13 +176,78 @@ function cleanTeam(t,old){
 }
 async function readJson(req,max=2e4){let b='';for await(const c of req){b+=c;if(b.length>max) throw err('ข้อมูลใหญ่เกินไป',413)}try{return JSON.parse(b||'{}')}catch{throw err('ข้อมูลไม่ถูกต้อง',400)}}
 
+// ===== บัญชีผู้ใช้: สมัคร/ล็อกอินด้วยอีเมล + รหัสผ่าน (เก็บใน data/users.json; รหัสผ่านเก็บแบบ scrypt hash ไม่เก็บตัวจริง) =====
+// ตั้ง SESSION_SECRET ใน Environment เพื่อให้ผู้ใช้ไม่ต้องล็อกอินใหม่ทุกครั้งที่เซิร์ฟเวอร์รีสตาร์ท
+// ถ้าตั้ง ACCESS_CODE ไว้ จะใช้เป็น "รหัสเชิญ" ที่ต้องกรอกตอนสมัคร (กันคนแปลกหน้าสมัครมาใช้โควตา API ของคุณ)
+const UF=path.join(DATA_DIR,'users.json'),KF=path.join(DATA_DIR,'secret.key'),MAX_USERS=5000;
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+let users={}; try{users=JSON.parse(fs.readFileSync(UF,'utf8'))}catch{}
+const byEmail=new Map(Object.values(users).map(u=>[u.email,u.id]));
+let SECRET=process.env.SESSION_SECRET||''; if(!SECRET){try{SECRET=fs.readFileSync(KF,'utf8').trim()}catch{}}
+if(!SECRET){SECRET=crypto.randomBytes(32).toString('hex');try{fs.mkdirSync(DATA_DIR,{recursive:true});fs.writeFileSync(KF,SECRET,{mode:0o600})}catch(e){console.error('secret:',e.message)}}
+let usaving=false,udirty=false;
+function saveUsers(){
+  udirty=true; if(usaving) return; usaving=true; udirty=false;
+  fs.mkdir(DATA_DIR,{recursive:true},()=>fs.writeFile(UF+'.tmp',JSON.stringify(users),e=>{
+    if(e){console.error('save users:',e.message);usaving=false;return}
+    fs.rename(UF+'.tmp',UF,e2=>{if(e2)console.error('save users:',e2.message);usaving=false;if(udirty)saveUsers()});
+  }));
+}
+const scrypt=(pw,salt)=>new Promise((ok,no)=>crypto.scrypt(pw,salt,64,{N:16384,r:8,p:1},(e,k)=>e?no(e):ok(k)));
+const DUMMY_SALT=crypto.randomBytes(16);
+const mac=s=>crypto.createHmac('sha256',SECRET).update(s).digest('base64url');
+const mkToken=u=>{const p=Buffer.from(JSON.stringify({u:u.id,e:Date.now()+30*864e5})).toString('base64url');return p+'.'+mac(p)};
+const pubUser=u=>({id:u.id,email:u.email,name:u.name});
+function authUser(req){
+  const h=String(req.headers.authorization||''); if(!h.startsWith('Bearer ')) return null;
+  const [p,s]=h.slice(7).split('.'); if(!p||!s) return null;
+  const want=mac(p); if(s.length!==want.length||!crypto.timingSafeEqual(Buffer.from(s),Buffer.from(want))) return null;
+  let d; try{d=JSON.parse(Buffer.from(p,'base64url').toString())}catch{return null}
+  if(!d||!(d.e>Date.now())) return null; return users[d.u]||null;
+}
+// จำกัดการลองรหัสผิด/สมัครรัว (เก็บในหน่วยความจำ)
+const hits=new Map();
+setInterval(()=>{const n=Date.now();for(const [k,v] of hits) if(n>v.t+v.w) hits.delete(k)},6e5).unref();
+const over=(k,max)=>{const h=hits.get(k);return !!h&&Date.now()<h.t+h.w&&h.c>=max};
+const bump=(k,w)=>{const h=hits.get(k),n=Date.now();if(h&&n<h.t+h.w)h.c++;else hits.set(k,{t:n,w,c:1})};
+const clientIp=req=>String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress||'?';
+const TOO_MANY='ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่';
+
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json'};
 http.createServer(async(req,res)=>{
   const u=new URL(req.url,'http://x');
   const send=(c,o,t='application/json; charset=utf-8')=>{res.writeHead(c,{'Content-Type':t});res.end((typeof o==='string'||Buffer.isBuffer(o))?o:JSON.stringify(o))};
   try{
     if(u.pathname.startsWith('/api/')){
-      if(AC&&req.headers['x-access-code']!==AC) return send(401,{error:'รหัสเข้าใช้ไม่ถูกต้อง'});
+      if(u.pathname==='/api/auth/config') return send(200,{invite:!!AC});
+      if(u.pathname==='/api/auth/me'){const au=authUser(req); if(!au) return send(401,{error:'กรุณาเข้าสู่ระบบก่อน'}); return send(200,{user:pubUser(au)})}
+      if(u.pathname==='/api/auth/register'&&req.method==='POST'){
+        const ip=clientIp(req); if(over('reg:'+ip,10)) throw err(TOO_MANY,429);
+        const q=await readJson(req);
+        if(AC&&String(q.invite||'').trim()!==AC) throw err('รหัสเชิญไม่ถูกต้อง',403);
+        const email=String(q.email||'').trim().toLowerCase();
+        if(email.length>120||!EMAIL_RE.test(email)) throw err('อีเมลไม่ถูกต้อง',400);
+        const pw=String(q.password||'');
+        if(pw.length<8) throw err('รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร',400);
+        if(pw.length>72) throw err('รหัสผ่านยาวเกินไป (สูงสุด 72 ตัวอักษร)',400);
+        if(byEmail.has(email)) throw err('อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบแทน',409);
+        if(Object.keys(users).length>=MAX_USERS) throw err('ระบบรับสมาชิกเต็มแล้ว',503);
+        bump('reg:'+ip,36e5);
+        const salt=crypto.randomBytes(16), hash=(await scrypt(pw,salt)).toString('hex');
+        if(byEmail.has(email)) throw err('อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบแทน',409);
+        const usr={id:rid(8),email,name:clean(q.name,20)||email.split('@')[0].slice(0,20),salt:salt.toString('hex'),hash,created:Date.now()};
+        users[usr.id]=usr; byEmail.set(email,usr.id); saveUsers();
+        return send(200,{token:mkToken(usr),user:pubUser(usr)});
+      }
+      if(u.pathname==='/api/auth/login'&&req.method==='POST'){
+        const ip=clientIp(req), q=await readJson(req), email=String(q.email||'').trim().toLowerCase().slice(0,120), pw=String(q.password||'').slice(0,200);
+        if(over('ip:'+ip,30)||over('em:'+email,8)) throw err(TOO_MANY,429);
+        const usr=users[byEmail.get(email)], hash=await scrypt(pw,usr?Buffer.from(usr.salt,'hex'):DUMMY_SALT);
+        if(!usr||!crypto.timingSafeEqual(hash,Buffer.from(usr.hash,'hex'))){bump('ip:'+ip,6e5);bump('em:'+email,9e5);throw err('อีเมลหรือรหัสผ่านไม่ถูกต้อง',401)}
+        hits.delete('em:'+email);
+        return send(200,{token:mkToken(usr),user:pubUser(usr)});
+      }
+      const au=authUser(req); if(!au) return send(401,{error:'กรุณาเข้าสู่ระบบก่อน'});
       if(u.pathname==='/api/status') return send(200,{football:!!FD,vision:!!(AK||GK)});
       if(u.pathname==='/api/news') return send(200,{items:await news()});
       if(u.pathname==='/api/matches'){const code=(u.searchParams.get('comp')||'PL').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); return send(200,await league(code));}
