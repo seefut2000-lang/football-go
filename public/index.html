@@ -256,6 +256,21 @@ td.pt{font-weight:700;font-size:1rem}
 .fg .form{gap:3px}.fg .form i{width:18px;height:18px;font-size:.65rem;flex:none}
 .top{flex-wrap:wrap;justify-content:flex-end}.top .chips{flex:1 0 100%;min-width:0}
 @media (max-width:480px){.feat{padding:16px 10px}.fg{gap:6px}.clock{font-size:1.9rem}.feat .bd{width:54px;height:54px}.fg .form i{width:15px;height:15px;font-size:.55rem}.acts3 button{font-size:.75rem;padding:6px 2px}main{padding:12px}.top{margin:-12px -12px 10px;padding:8px 12px}}
+
+.acts3,.acts3:has([data-shr]){grid-template-columns:1fr 1fr}
+.king{display:none}#mas.win .king{display:block;animation:pop .6s both}
+
+.acts3 [data-sim]{grid-column:1/-1}
+.pt2{position:relative;height:150px;border-radius:16px;border:2px solid #ffffff88;background:repeating-linear-gradient(90deg,#1f7a3d 0 12.5%,#196b35 0 25%);overflow:hidden;margin:10px 0}
+.pt2::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ffffff66}
+.pt2 span{position:absolute;left:50%;top:50%;font-size:1.4rem;transition:left .28s,top .28s;z-index:1}
+.sc{font-size:3rem;font-weight:700;text-align:center}.pl3{display:flex;height:26px;border-radius:8px;overflow:hidden;color:#fff;font-size:.75rem}.pl3 i{display:flex;align-items:center;justify-content:center;font-style:normal;animation:wx .9s both;overflow:hidden}
+.fp{display:flex;flex-direction:column;gap:14px;padding:16px 4px;border-radius:24px;margin:10px 0;border:2px solid #ffffff88;background:repeating-linear-gradient(180deg,#22813f 0 40px,#1b7037 40px 80px)}
+.fp div{display:flex;justify-content:space-around;gap:2px}
+.fp button{background:none;color:#fff;padding:0;flex:1;min-width:0;max-width:80px;font-size:.66rem;line-height:1.2;text-shadow:0 1px 3px #000;overflow-wrap:anywhere}
+.fp button b{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 4px;border-radius:50%;background:#fff;color:#111;text-shadow:none;font-size:.9rem;animation:pop .5s both}
+.fp button.c b{box-shadow:0 0 0 4px #ffd700}
+.pick{display:block;width:100%;text-align:left;margin:4px 0;background:var(--sf2);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -272,27 +287,28 @@ td.pt{font-weight:700;font-size:1rem}
 <g class="bo"><path class="er" d="M28 42Q20 8 48 25ZM84 42Q92 8 64 25Z" fill="#ffb13d"/>
 <ellipse cx="44" cy="105" rx="11" ry="6" fill="#e8891c"/><ellipse cx="68" cy="105" rx="11" ry="6" fill="#e8891c"/>
 <circle cx="56" cy="64" r="40" fill="#ffc24d"/><ellipse cx="56" cy="78" rx="25" ry="22" fill="#fff0cf"/>
-<g class="ey" fill="#241a14"><ellipse cx="41" cy="55" rx="6" ry="8"/><ellipse cx="71" cy="55" rx="6" ry="8"/><g fill="#fff"><circle cx="43" cy="52" r="2.4"/><circle cx="73" cy="52" r="2.4"/></g></g>
+<path class="king" d="M38 30l2-20 9 10 7-14 7 14 9-10 2 20z" fill="#ffd700" stroke="#b8860b" stroke-width="2"/><g class="ey" fill="#241a14"><ellipse cx="41" cy="55" rx="6" ry="8"/><ellipse cx="71" cy="55" rx="6" ry="8"/><g fill="#fff"><circle cx="43" cy="52" r="2.4"/><circle cx="73" cy="52" r="2.4"/></g></g>
 <g fill="#ff7d8f" opacity=".6"><ellipse cx="30" cy="67" rx="6" ry="4"/><ellipse cx="82" cy="67" rx="6" ry="4"/></g>
 <path d="M50 66q6 9 12 0z" fill="#a33b3b"/>
 <path d="M22 79q34 18 68 0l-2 11q-32 16-64 0z" fill="#6c4cf5"/><path d="M76 89l11 18-12 3-8-19z" fill="#6c4cf5"/>
 <path class="hd" d="M93 70q18-4 17-22" stroke="#ffc24d" stroke-width="11" stroke-linecap="round" fill="none"/></g>
 <g class="ba"><circle cx="103" cy="101" r="12" fill="#fff" stroke="#241a14" stroke-width="2"/><path d="M103 95l6 4-2 7h-8l-2-7z" fill="#241a14"/></g></svg></button>
 <div id="say" role="status">สวัสดี! เราชื่อน้องโกล แตะเราได้นะ</div></div>
-<div><div id="feat"></div>
+<div><div id="feat"></div><button id="gofan" style="width:100%;margin-bottom:12px">⚽ จัดทีมแฟนตาซี</button>
   <div class="tiles">
     <a class="tile" href="#matches"><div class="num" id="t1" data-n="0">0</div><div class="k">คู่ที่จะแข่ง</div></a>
     <a class="tile" href="#matches"><div class="num" id="t2" data-n="0" data-d="1">0</div><div class="k">ประตูเฉลี่ย/นัด</div></a>
     <a class="tile" href="#matches"><div class="num" id="t3" data-n="0">0</div><div class="k">คู่ฟอร์มสูสี</div></a>
   </div>
   <div class="panel" id="stp"><h2 id="sth">ตารางคะแนน</h2><div id="st"></div><button class="gh" id="stm" style="width:100%" hidden></button></div>
+  <div class="panel"><h2>ดาวซัลโว</h2><div id="sc"></div><button class="gh" id="scb" style="width:100%">ดูดาวซัลโว</button></div>
   <div class="panel" id="cp" hidden><h2 id="ct">ประตูได้และเสีย</h2>
     <div class="bars" id="bars" role="img" aria-label="กราฟประตูได้และเสีย"></div>
     <div class="leg"><span><i style="background:var(--g)"></i>ประตูได้</span><span><i style="background:var(--f)"></i>ประตูเสีย</span></div></div>
   </div><div class="panel"><h2>คู่ที่ฟอร์มสองทีมสูสีที่สุด</h2><div id="fl"></div></div>
 </section>
 
-<section class="v" id="v-matches"><h1 class="vh">คู่ที่จะแข่ง</h1><div class="chips wrap" id="mtab"><button class="on" data-m="mlist">จะแข่ง</button><button data-m="rlist">ผลบอล</button><button data-m="glist">เกมทายผล</button></div><div id="mlist"></div><div id="rlist" hidden></div><div id="glist" hidden></div><p class="note">ฟอร์ม = 5 นัดล่าสุดในลีกนี้ (ช=ชนะ ส=เสมอ พ=แพ้) ข้อมูลจาก football-data.org</p></section>
+<section class="v" id="v-matches"><h1 class="vh">คู่ที่จะแข่ง</h1><div class="chips wrap" id="mtab"><button class="on" data-m="mlist">จะแข่ง</button><button data-m="rlist">ผลบอล</button><button data-m="glist">เกมทายผล</button><button data-m="flist">แฟนตาซี</button></div><div id="mlist"></div><div id="rlist" hidden></div><div id="glist" hidden></div><div id="flist" hidden></div><p class="note">ฟอร์ม = 5 นัดล่าสุดในลีกนี้ (ช=ชนะ ส=เสมอ พ=แพ้) ข้อมูลจาก football-data.org</p></section>
 <section class="v" id="v-news"><h1 class="vh">ข่าวฟุตบอล</h1><div id="nlist"><p class="note">กำลังโหลดข่าว…</p></div><p class="note">ข่าวจาก BBC Sport (หัวข้อภาษาอังกฤษ แตะเพื่อเปิดอ่านที่ต้นทาง)</p></section>
 <section class="v" id="v-ai"><h1 class="vh">ผู้ช่วย AI</h1>
   <div class="chips wrap" id="qc"><button data-q="สรุปภาพรวมลีกนี้ให้หน่อย" data-e="Summarise this league for me">สรุปภาพรวมลีกนี้</button><button data-q="คู่ไหนน่าติดตามที่สุด เพราะอะไร" data-e="Which match is most worth watching and why?">คู่ไหนน่าติดตามที่สุด</button><button data-q="อธิบายวิธีอ่านฟอร์มและสถิติในแอปนี้" data-e="Explain how to read the form and stats in this app">อธิบายวิธีอ่านฟอร์มและสถิติ</button></div>
@@ -401,7 +417,7 @@ function render(d){last=d;
   $("#mlist").innerHTML=mlist(M);standings();
   animDash()}
 async function load(){
-  $("#bn").hidden=true;allRows=false;$("#rlist").innerHTML="";$("#st").innerHTML='<div class="sk"></div>';$("#stm").hidden=true;$("#hp").textContent="กำลังโหลดข้อมูลจริง…";$("#mlist").innerHTML=$("#fl").innerHTML=$("#feat").innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+  $("#bn").hidden=true;allRows=false;$("#flist").innerHTML="";$("#sc").innerHTML="";$("#scb").hidden=false;$("#rlist").innerHTML="";$("#st").innerHTML='<div class="sk"></div>';$("#stm").hidden=true;$("#hp").textContent="กำลังโหลดข้อมูลจริง…";$("#mlist").innerHTML=$("#fl").innerHTML=$("#feat").innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
   try{render(await api("/api/matches?comp="+cur))}
   catch(e){$("#bn").hidden=false;$("#bn").innerHTML="<b>ดึงข้อมูลจริงไม่ได้</b>"+esc(e.message)+'<br><button id="rt">ลองใหม่</button>';$("#rt").onclick=load;$("#hp").textContent="ยังไม่มีข้อมูล";$("#mlist").innerHTML=$("#fl").innerHTML=$("#feat").innerHTML="";$("#cp").hidden=true;$("#st").innerHTML=""}}
 function drawNews(d){var ok=function(u){return/^https?:\/\//.test(u)?u:"#"};
@@ -530,6 +546,93 @@ function drawRes(){if(!last)return;var line=function(n,v){return '<div class="sd
 var render0=render;render=function(d){d.matches.concat(d.results||[]).forEach(function(m){if(m.hc)CR[m.home]=m.hc;if(m.ac)CR[m.away]=m.ac});last=d;render0(d);score();drawRes();tick()};
 $("#mtab").onclick=function(e){var b=e.target.closest("button");if(!b)return;this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);$("#"+x.dataset.m).hidden=x!==b})};
 document.addEventListener("click",function(e){var c=e.target.closest("[data-cmp]"),p=e.target.closest("[data-prd]"),m=(c||p)&&match((c||p).getAttribute(c?"data-cmp":"data-prd"));if(m)(c?compare:predict)(m)});
+var ai0=aibtn;aibtn=function(m){return ai0(m).replace(/<\/div>$/,'<button data-shr="'+m.id+'">'+L("แชร์","Share")+'</button></div>')};
+document.addEventListener("click",async function(e){var b=e.target.closest("[data-shr]"),m=b&&match(b.getAttribute("data-shr"));if(!m)return;
+  var t=m.home+" vs "+m.away+"\n"+new Date(m.date).toLocaleString(LC(),{dateStyle:"full",timeStyle:"short"})+(m.hf?"\n"+m.home+": "+m.hf.form:"")+(m.af?"\n"+m.away+": "+m.af.form:"")+"\n"+location.origin;
+  try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast(L("คัดลอกแล้ว","Copied"))}record(L("แชร์: ","Shared: ")+m.home+" vs "+m.away,t)}catch(x){if(x.name!=="AbortError")toast(L("แชร์ไม่ได้","Couldn't share"))}});
+$("#scb").onclick=async function(){var b=this,c=cur;b.disabled=true;$("#sc").innerHTML='<div class="sk"></div>';
+  try{var r=await api("/api/scorers?comp="+c);if(c!==cur)return;r.items.forEach(function(x){if(x.crest)CR[x.team]=x.crest});
+    $("#sc").innerHTML=r.items.map(function(x,i){return '<div class="sd row nx"><b>'+(i+1)+'</b>'+badge(x.team)+'<span class="nm">'+esc(x.name)+'<div class="k">'+esc(x.team)+(x.assists!=null?" · "+L("แอสซิสต์ ","Assists ")+x.assists:"")+'</div></span><b>'+x.goals+'</b></div>'}).join("")||'<p class="note">'+L("ยังไม่มีข้อมูล","No data yet")+'</p>';b.hidden=!!r.items.length}
+  catch(x){if(c===cur)$("#sc").innerHTML='<p class="note">'+esc(x.message)+'</p>'}finally{b.disabled=false}};
+var res0=drawRes;drawRes=function(){res0();var d=Object.keys(preds).map(function(k){return preds[k]}).filter(function(x){return x.pts!==undefined}).sort(function(a,b){return new Date(b.date)-new Date(a.date)});
+  var hit=d.filter(function(x){return x.pts>0}).length,ex=d.filter(function(x){return x.pts===3}).length,st=0;while(st<d.length&&d[st].pts>0)st++;
+  $("#mas").classList.toggle("win",st>=3);
+  var c=function(v,t){return '<div><b>'+v+'</b>'+t+'</div>'};
+  $("#glist").insertAdjacentHTML("afterbegin",'<div class="panel nx"><div class="sg">'+c(d.length?Math.round(hit/d.length*100)+"%":"-",L("ทายถูก","Correct"))+c(st,L("ถูกติดกัน","Streak"))+c(ex,L("ตรงสกอร์","Exact"))+'</div><p class="note">'+L("ถูกติดกัน 3 นัด น้องโกลจะได้ใส่มงกุฎ","Get 3 in a row and Goal wears a crown")+'</p></div>')};
+var ai1=aibtn;aibtn=function(m){return ai1(m).replace(/<\/div>$/,'<button data-sim="'+m.id+'">⚽ '+L("จำลองแมตช์","Simulate")+'</button></div>')};
+var simId=0;
+function sim(m){if(!m.hf||!m.af)return toast(L("สถิติไม่พอจำลอง","Not enough stats"));
+  var lh=Math.max(.2,(+m.hf.gf+ +m.af.ga)/2*1.1),la=Math.max(.2,(+m.af.gf+ +m.hf.ga)/2*.9),po=function(l,k){var r=Math.exp(-l);for(var i=1;i<=k;i++)r*=l/i;return r},all=[],w=[0,0,0],sum=0;
+  for(var h=0;h<9;h++)for(var a=0;a<9;a++){var pr=po(lh,h)*po(la,a);all.push([h,a,pr]);w[h>a?0:h<a?2:1]+=pr;sum+=pr}
+  var x=Math.random()*sum,res=all[0];for(var i=0;i<all.length;i++){x-=all[i][2];if(x<=0){res=all[i];break}}
+  var goals=[];[0,1].forEach(function(t){for(var i=0;i<res[t];i++)goals.push([1+Math.floor(Math.random()*90),t])});goals.sort(function(a,b){return a[0]-b[0]});
+  if($("#td").open)$("#td").close();
+  sheet(head(m)+'<div class="sc nx" id="ss">0 - 0</div><div class="cd nx" id="sm"></div><div class="pt2"><span id="ball">⚽</span></div><div id="ev" class="nx note"></div>'+
+   '<div class="pl3 nx">'+["var(--g)","#777","var(--f)"].map(function(c,i){var v=Math.round(w[i]/sum*100);return '<i style="width:'+v+'%;background:'+c+'">'+v+'%</i>'}).join("")+'</div><div class="lg3"><span>เจ้าบ้าน</span><span>เสมอ</span><span>ทีมเยือน</span></div>'+
+   '<p class="note nx">'+L("สกอร์ที่น่าจะออก: ","Likeliest scores: ")+all.slice().sort(function(a,b){return b[2]-a[2]}).slice(0,3).map(function(s){return s[0]+"-"+s[1]+" ("+Math.round(s[2]/sum*100)+"%)"}).join(", ")+'</p><p class="note">'+L("จำลองจากสถิติไม่กี่นัด เอาไว้ลุ้นสนุกๆ ไม่ใช่ผลจริง","A for-fun simulation from a few matches, not a forecast.")+'</p><button id="re" style="width:100%">'+L("จำลองใหม่","Run again")+'</button>');
+  $("#re").onclick=function(){sim(m)};
+  var id=++simId,min=0,sc=[0,0],ss=$("#ss"),b=$("#ball");
+  (function step(){if(id!==simId||!$("#td").open||!ss.isConnected)return;min++;var g=goals.filter(function(g){return g[0]===min});
+    g.forEach(function(g){sc[g[1]]++;var n=g[1]?m.away:m.home;$("#ev").insertAdjacentHTML("afterbegin","<div>⚽ "+min+"' "+esc(n)+"</div>")});
+    ss.textContent=sc[0]+" - "+sc[1];$("#sm").textContent=min<90?min+"'":L("จบเกม","Full time");
+    if(g.length){b.style.left=(g[0][1]?2:90)+"%";b.style.top="40%"}else if(min%5===0){b.style.left=(8+Math.random()*80)+"%";b.style.top=(5+Math.random()*75)+"%"}
+    if(min<90)setTimeout(step,g.length?600:70)})()}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-sim]"),m=b&&match(b.getAttribute("data-sim"));if(m){sim(m);record(L("จำลองแมตช์: ","Simulated: ")+m.home+" vs "+m.away)}});
+
+var squads={},stats={},POS=["GK","DF","MF","FW"];
+function posOf(p){return /keeper/i.test(p)?0:/midfield/i.test(p)?2:/back|defen/i.test(p)?1:3}
+function fan(){var a=get1("mi_fan");return a[cur]||{f:"4-3-3",p:{},c:""}}
+function saveFan(t){var a=get1("mi_fan");a[cur]=t;set1("mi_fan",a)}
+function slots(f){var n=[1].concat(f.split("-").map(Number));return n.map(function(c,pos){return Array.from({length:c},function(_,i){return pos+"_"+i})})}
+function points(x,k){var s=stats[x.id]||{},v=Math.max(0,(s.goals||0)-x.g)*5+Math.max(0,(s.assists||0)-x.a)*3;
+  ((last&&last.results)||[]).forEach(function(r){if(new Date(r.date)<=x.at||(r.home!==x.team&&r.away!==x.team))return;var me=r.home===x.team?r.hs:r.as,op=r.home===x.team?r.as:r.hs;if(me>op)v+=1;if(op===0&&k[0]<"2")v+=4});return v}
+async function loadFan(){var c=cur,el=$("#flist");if(squads[c])return drawFan();el.innerHTML='<div class="sk"></div>';
+  try{var r=await Promise.all([api("/api/squads?comp="+c),api("/api/scorers?comp="+c+"&all=1")]);squads[c]=r[0].teams;r[1].items.forEach(function(x){stats[x.id]=x});r[0].teams.forEach(function(t){CR[t.team]=t.crest});if(c===cur)drawFan()}
+  catch(x){if(c===cur){el.innerHTML='<div class="bn">'+esc(x.message)+'<br><button id="fr">'+L("ลองใหม่","Retry")+'</button></div>';$("#fr").onclick=loadFan}}}
+function drawFan(){if(!squads[cur])return;var t=fan(),total=0,n=0;
+  var rows=slots(t.f).reverse().map(function(r){return '<div>'+r.map(function(k){var x=t.p[k],v=0;if(x){v=points(x,k)*(t.c===k?2:1);total+=v;n++}
+    return '<button class="'+(t.c===k&&x?"c":"")+'" data-slot="'+k+'"><b>'+(x?v:"+")+'</b>'+esc(x?x.n:POS[k[0]])+'</button>'}).join("")+'</div>'}).join("");
+  $("#flist").innerHTML='<div class="panel nx"><h2>'+L("แต้มทีม ","Team points ")+total+'</h2><div class="k">'+n+'/11 · '+L("สโมสรละไม่เกิน 3 คน","max 3 per club")+'</div><div class="chips wrap">'+["4-3-3","4-4-2","3-5-2"].map(function(f){return '<button class="'+(f===t.f?"on":"")+'" data-form="'+f+'">'+f+'</button>'}).join("")+'</div><div class="fp">'+rows+'</div><p class="note">'+L("แตะช่องเพื่อเลือกนักเตะ แต้มนับหลังวันที่เลือก: ยิง 5, แอสซิสต์ 3, ทีมชนะ 1, กองหลังและประตูไม่เสียประตู 4, กัปตันคูณ 2 เปลี่ยนคนแล้วแต้มช่องนั้นเริ่มใหม่","Tap a slot to pick. Points count from the day picked: goal 5, assist 3, team win 1, GK/DF clean sheet 4, captain x2. Replacing a player restarts that slot.")+'</p></div>'}
+function pickSlot(k){var t=fan(),x=t.p[k],c=cur,used={},count={};Object.keys(t.p).forEach(function(s){used[t.p[s].id]=1;if(s!==k)count[t.p[s].team]=(count[t.p[s].team]||0)+1});
+  var list=[];squads[c].forEach(function(tm){tm.squad.forEach(function(p){if(posOf(p.pos)===+k[0]&&!used[p.id])list.push({id:p.id,n:p.n,team:tm.team})})});
+  list.sort(function(a,b){return ((stats[b.id]||{}).goals||0)-((stats[a.id]||{}).goals||0)});
+  sheet('<h2>'+L("เลือก ","Pick ")+POS[k[0]]+'</h2>'+(x?'<p class="nx"><b>'+esc(x.n)+'</b></p><div class="acts"><button id="cap">'+L("ตั้งเป็นกัปตัน","Make captain")+'</button><button class="gh" id="rm">'+L("เอาออก","Remove")+'</button></div>':'')+'<input id="fq" placeholder="'+L("ค้นชื่อหรือทีม","Search name or club")+'"><div id="pl" class="nx"></div>');
+  var draw=function(){var q=$("#fq").value.toLowerCase(),a=list.filter(function(p){return (p.n+" "+p.team).toLowerCase().indexOf(q)>-1}).slice(0,30);
+    $("#pl").innerHTML=a.map(function(p){return '<button class="pick" data-id="'+p.id+'">'+esc(p.n)+' <span class="k">'+esc(p.team)+' · '+((stats[p.id]||{}).goals||0)+' '+L("ประตู","goals")+'</span></button>'}).join("")||'<p class="note">'+L("ไม่พบนักเตะ","No players found")+'</p>'};
+  $("#fq").oninput=draw;draw();
+  var done=function(){saveFan(t);$("#td").close();drawFan()};
+  $("#pl").onclick=function(e){var b=e.target.closest("[data-id]");if(!b)return;var p=list.filter(function(p){return String(p.id)===b.dataset.id})[0];if(count[p.team]>=3)return void($("#fq").placeholder=L("สโมสรนี้ครบ 3 คนแล้ว","3 players from this club already"),$("#fq").value="",draw());
+    var s=stats[p.id]||{};t.p[k]={id:p.id,n:p.n,team:p.team,g:s.goals||0,a:s.assists||0,at:Date.now()};done();record(L("เลือกนักเตะ: ","Picked: ")+p.n)};
+  if(x){$("#cap").onclick=function(){t.c=k;done()};$("#rm").onclick=function(){delete t.p[k];if(t.c===k)t.c="";done()}}}
+$("#flist").onclick=function(e){var f=e.target.closest("[data-form]"),sl=e.target.closest("[data-slot]");if(sl)return pickSlot(sl.dataset.slot);
+  if(f){var t=fan(),ok={};slots(f.dataset.form).forEach(function(r){r.forEach(function(k){ok[k]=1})});Object.keys(t.p).forEach(function(k){if(!ok[k])delete t.p[k]});if(!ok[t.c])t.c="";t.f=f.dataset.form;saveFan(t);drawFan()}};
+$("#mtab").addEventListener("click",function(e){if(e.target.closest('[data-m="flist"]'))loadFan()});
+$("#gofan").onclick=function(){location.hash="#matches";$('#mtab [data-m="flist"]').click()};
+var res1=drawRes;drawRes=function(){res1();if(!$("#flist").hidden)loadFan()};
+var weekSel={},weekData={};
+function rounds(){return ((last&&last.results)||[]).map(function(r){return r.md}).filter(function(v,i,a){return v&&a.indexOf(v)===i}).sort(function(a,b){return b-a})}
+function curWeek(){var r=rounds();return r.indexOf(weekSel[cur])>-1?weekSel[cur]:r[0]}
+function weekGames(x){var md=curWeek();return ((last&&last.results)||[]).filter(function(r){return r.md===md&&(r.home===x.team||r.away===x.team)})}
+points=function(x,k){var d=weekData[cur+curWeek()],s=(d&&d.p&&d.p[x.id])||{g:0,a:0},v=s.g*5+s.a*3;
+  weekGames(x).forEach(function(r){var me=r.home===x.team?r.hs:r.as,op=r.home===x.team?r.as:r.hs;if(me>op)v+=1;if(op===0&&+k[0]<2)v+=4});return v};
+async function loadWeek(c,md){var key=c+md;weekData[key]={wait:1};
+  try{var u="/api/scorers?all=1&comp="+c+"&matchday=",r=await Promise.all([api(u+md),md>1?api(u+(md-1)):{items:[]}]),now={},before={},p={};
+    r[0].items.forEach(function(x){now[x.id]=x});r[1].items.forEach(function(x){before[x.id]=x});
+    var cumulative=r[1].items.every(function(x){return now[x.id]&&now[x.id].goals>=x.goals});
+    r[0].items.forEach(function(x){var b=(cumulative&&before[x.id])||{};p[x.id]={g:Math.max(0,x.goals-(b.goals||0)),a:Math.max(0,(x.assists||0)-(b.assists||0))}});
+    var flat=md>1&&r[0].items.length&&Object.keys(p).every(function(i){return !p[i].g&&!p[i].a});
+    weekData[key]={p:p,flat:flat}}
+  catch(x){weekData[key]={err:x.message}}
+  if(c===cur&&!$("#flist").hidden)drawFan()}
+var fanDraw=drawFan;drawFan=function(){if(!squads[cur])return;var md=curWeek(),d=weekData[cur+md];if(md&&!d){loadWeek(cur,md);d=weekData[cur+md]}
+  fanDraw();var box=$("#flist .panel"),t=fan(),picked=Object.keys(t.p).map(function(k){return t.p[k]});
+  var real=picked.length&&picked.every(function(x){return weekGames(x).every(function(r){return new Date(r.date)>x.at})});
+  var h=box.querySelector("h2");h.textContent=(md?L("สัปดาห์ที่ "+md+": ","Week "+md+": "):"")+h.textContent;
+  box.querySelector(".note").textContent=L("ยิง 5, แอสซิสต์ 3, สโมสรชนะ 1, ประตูและกองหลังของทีมที่ไม่เสียประตู 4, กัปตันคูณ 2 (ข้อมูลฟรีไม่บอกว่านักเตะได้ลงสนามไหม)","Goal 5, assist 3, club win 1, GK/DF clean sheet 4, captain x2. The free data does not say whether a player actually played.");
+  var msg=!md?L("ยังไม่มีข้อมูลรายสัปดาห์ (ต้องอัปเดต server.js)","No weekly data (update server.js)"):d.wait?L("กำลังโหลดแต้มประตู…","Loading goal points…"):d.err?d.err:d.flat?L("ยังแยกประตูรายสัปดาห์ไม่ได้ แต้มตอนนี้อาจมีแค่ผลทีม","Goals could not be split by week; points may reflect club results only"):real?L("✅ นับจริง: เลือกทีมก่อนแข่ง","✅ Official: picked before kick-off"):L("👀 ดูย้อนหลัง: ทีมนี้เลือกหลังแข่งแล้ว","👀 Preview: picked after these matches");
+  h.insertAdjacentHTML("afterend",'<div class="chips wrap">'+Array.from(document.querySelectorAll("#comp button")).map(function(b){return '<button class="'+(b.dataset.c===cur?"on":"")+'" data-lg="'+b.dataset.c+'">'+esc(b.textContent)+'</button>'}).join("")+'</div><div class="chips wrap">'+rounds().slice(0,6).map(function(r){return '<button class="'+(r===md?"on":"")+'" data-wk="'+r+'">'+L("สัปดาห์ ","Week ")+r+'</button>'}).join("")+'</div><p class="note">'+esc(msg)+'</p>'+(d&&d.err?'<button class="gh" data-retry>'+L("ลองใหม่","Retry")+'</button>':''))};
+$("#flist").addEventListener("click",function(e){var w=e.target.closest("[data-wk]"),g=e.target.closest("[data-lg]");
+  if(w){weekSel[cur]=+w.dataset.wk;drawFan()}if(g)$('#comp [data-c="'+g.dataset.lg+'"]').click();if(e.target.closest("[data-retry]")){delete weekData[cur+curWeek()];drawFan()}});
 if(fav.comp){cur=fav.comp;document.querySelectorAll("#comp button").forEach(function(x){x.classList.toggle("on",x.dataset.c===cur)})}
 var V=["dash","matches","news","ai","scan","log"];
 function route(){var h=(location.hash||"#dash").slice(1),id=V.indexOf(h)<0?"dash":h;
