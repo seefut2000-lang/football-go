@@ -100,6 +100,44 @@ async function news(){
   cache.set(k,{t:Date.now(),v:items}); return items;
 }
 
+
+// ===== ห้องแฟนตาซีกับเพื่อน (เก็บเป็นไฟล์ JSON; ตั้ง DATA_DIR ชี้ไปที่ดิสก์ถาวรถ้าอยากให้ข้อมูลไม่หาย) =====
+const crypto=require('crypto');
+const DATA_DIR=process.env.DATA_DIR||path.join(__dirname,'data'),RF=path.join(DATA_DIR,'rooms.json');
+const MAX_ROOMS=500,MAX_MEMBERS=30,FORMS=['4-3-3','4-4-2','3-5-2'];
+let rooms={}; try{rooms=JSON.parse(fs.readFileSync(RF,'utf8'))}catch{}
+let saving=false,dirty=false;
+function persist(){
+  dirty=true; if(saving) return; saving=true; dirty=false;
+  fs.mkdir(DATA_DIR,{recursive:true},()=>fs.writeFile(RF+'.tmp',JSON.stringify(rooms),e=>{
+    if(e){console.error('save rooms:',e.message);saving=false;return}
+    fs.rename(RF+'.tmp',RF,e2=>{if(e2)console.error('save rooms:',e2.message);saving=false;if(dirty)persist()});
+  }));
+}
+const clean=(s,n)=>String(s==null?'':s).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,n);
+const rid=n=>crypto.randomBytes(n).toString('hex');
+function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(let i=0;i<20;i++){let c='';for(let j=0;j<6;j++)c+=A[crypto.randomInt(A.length)];if(!rooms[c])return c}throw err('สร้างรหัสห้องไม่สำเร็จ ลองใหม่',500)}
+function getRoom(code){const r=rooms[String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'')];if(!r) throw err('ไม่พบห้องนี้ (รหัสผิด หรือห้องถูกลบไปแล้ว)',404);return r}
+function addMember(r,nick){
+  nick=clean(nick,20); if(!nick) throw err('ใส่ชื่อเล่นก่อน',400);
+  if(Object.keys(r.members).length>=MAX_MEMBERS) throw err('ห้องเต็มแล้ว (สูงสุด '+MAX_MEMBERS+' คน)',409);
+  if(Object.values(r.members).some(m=>m.nick.toLowerCase()===nick.toLowerCase())) throw err('มีคนใช้ชื่อเล่นนี้ในห้องแล้ว',409);
+  const m={uid:rid(4),nick,teams:{}}, mid=rid(12); r.members[mid]=m; return {mid,uid:m.uid};
+}
+// ตรวจทีมที่ส่งมา และให้เซิร์ฟเวอร์เป็นคนตีเวลา "เลือกเมื่อไหร่" เอง (คนเดิมในช่องเดิมใช้เวลาเดิม) กันโกงย้อนเวลา
+function cleanTeam(t,old){
+  t=t||{}; const f=FORMS.includes(t.f)?t.f:'4-3-3', counts=[1,...f.split('-').map(Number)], p={}, club={};
+  counts.forEach((c,pos)=>{for(let i=0;i<c;i++){
+    const k=pos+'_'+i,x=t.p&&t.p[k]; if(!x) continue;
+    const id=Math.floor(+x.id),n=clean(x.n,40),team=clean(x.team,40); if(!(id>0)||!n||!team) continue;
+    if((club[team]=(club[team]||0)+1)>3) throw err('สโมสรละไม่เกิน 3 คน',400);
+    const o=old&&old.p&&old.p[k];
+    p[k]={id,n,team,g:Math.max(0,Math.min(999,Math.floor(+x.g)||0)),a:Math.max(0,Math.min(999,Math.floor(+x.a)||0)),at:(o&&o.id===id)?o.at:Date.now()};
+  }});
+  return {f,p,c:p[t.c]?t.c:''};
+}
+async function readJson(req,max=2e4){let b='';for await(const c of req){b+=c;if(b.length>max) throw err('ข้อมูลใหญ่เกินไป',413)}try{return JSON.parse(b||'{}')}catch{throw err('ข้อมูลไม่ถูกต้อง',400)}}
+
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json'};
 http.createServer(async(req,res)=>{
   const u=new URL(req.url,'http://x');
@@ -136,6 +174,33 @@ http.createServer(async(req,res)=>{
         const msgs=(q.messages||[]).slice(-10).map(m=>({role:m.role==='assistant'?'assistant':'user',text:String(m.text||'').slice(0,3000)}));
         const sys='You are the football statistics analyst inside the Match Insight app. Use ONLY the app data below (each team\'s recent form as W/D/L and average goals for/against over its last 5 league matches) plus general football knowledge. Say clearly when data is missing; never invent injuries, line-ups, odds or results. Give concise, well-structured analysis (short paragraphs or bullet points). You may discuss relative strength and likelihoods in plain terms, but never guarantee outcomes and never tell the user to place bets. '+(en?'Reply in English.':'ตอบเป็นภาษาไทย กระชับ เข้าใจง่าย')+'\n\nApp data:\n'+String(q.context||'').slice(0,8000);
         return send(200,{text:await llm(sys,msgs)});
+      }
+
+      if(u.pathname==='/api/room'&&req.method==='GET'){
+        const r=getRoom(u.searchParams.get('code'));
+        return send(200,{name:r.name,comp:r.comp,members:Object.values(r.members).map(m=>({id:m.uid,nick:m.nick,team:m.teams[r.comp]||null}))});
+      }
+      if(u.pathname==='/api/room/create'&&req.method==='POST'){
+        const q=await readJson(req), comp=String(q.comp||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+        if(comp.length<2) throw err('ไม่ทราบลีก',400);
+        if(Object.keys(rooms).length>=MAX_ROOMS) throw err('ตอนนี้มีห้องเต็มระบบแล้ว ลองใหม่ภายหลัง',503);
+        const code=newCode(), r=rooms[code]={name:clean(q.name,30)||('ห้อง '+code),comp,created:Date.now(),members:{}};
+        let who; try{who=addMember(r,q.nick)}catch(e){delete rooms[code];throw e}
+        persist(); return send(200,{code,name:r.name,comp,...who});
+      }
+      if(u.pathname==='/api/room/join'&&req.method==='POST'){
+        const q=await readJson(req), r=getRoom(q.code), code=String(q.code).toUpperCase().replace(/[^A-Z0-9]/g,'');
+        const who=addMember(r,q.nick); persist(); return send(200,{code,name:r.name,comp:r.comp,...who});
+      }
+      if(u.pathname==='/api/room/team'&&req.method==='POST'){
+        const q=await readJson(req), r=getRoom(q.code), m=r.members[String(q.mid||'')];
+        if(!m) throw err('คุณไม่ได้อยู่ในห้องนี้แล้ว',403);
+        m.teams[r.comp]=cleanTeam(q.team,m.teams[r.comp]); persist(); return send(200,{ok:true});
+      }
+      if(u.pathname==='/api/room/leave'&&req.method==='POST'){
+        const q=await readJson(req), code=String(q.code||'').toUpperCase().replace(/[^A-Z0-9]/g,''), r=rooms[code];
+        if(r&&r.members[String(q.mid||'')]){delete r.members[q.mid]; if(!Object.keys(r.members).length) delete rooms[code]; persist()}
+        return send(200,{ok:true});
       }
       return send(404,{error:'not found'});
     }
