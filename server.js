@@ -144,8 +144,26 @@ const MAX_ROOMS=500,MAX_MEMBERS=30,MAX_PREDS=150,FORMS=['4-3-3','4-4-2','3-5-2']
 // ทายสกอร์: ตรงสกอร์ 3 แต้ม ถูกผล (ชนะ/เสมอ/แพ้) 1 แต้ม
 const predPts=(h,a,hs,as)=>h===hs&&a===as?3:Math.sign(h-a)===Math.sign(hs-as)?1:0;
 let rooms={}; try{rooms=JSON.parse(fs.readFileSync(RF,'utf8'))}catch{}
+// ===== ฐานข้อมูล Supabase (ถ้าไม่ตั้งค่า จะเก็บเป็นไฟล์เหมือนเดิม) =====
+const SB_URL=String(process.env.SUPABASE_URL||'').trim().replace(/\/(rest\/v1\/?)?$/,''),SB_KEY=String(process.env.SUPABASE_SECRET_KEY||'').trim(),SB=!!(SB_URL&&SB_KEY);
+function sbFetch(q,o={}){
+  const h={apikey:SB_KEY,'content-type':'application/json',...o.headers};
+  if(SB_KEY.startsWith('eyJ')) h.authorization='Bearer '+SB_KEY;
+  return fetch(SB_URL+'/rest/v1/app_data'+q,{...o,headers:h,signal:AbortSignal.timeout(10000)}).then(async r=>{if(!r.ok) throw new Error('Supabase '+r.status+' '+(await r.text()).slice(0,200));return r});
+}
+const sbState={};
+async function sbSave(key,get){
+  const s=sbState[key]||(sbState[key]={busy:false,dirty:false}); s.dirty=true; if(s.busy) return; s.busy=true;
+  while(s.dirty){
+    s.dirty=false;
+    try{await sbFetch('?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({key,value:get()})})}
+    catch(e){console.error('save '+key+':',e.message);s.dirty=true;await new Promise(r=>setTimeout(r,5000))}
+  }
+  s.busy=false;
+}
 let saving=false,dirty=false;
 function persist(){
+  if(SB) return void sbSave('rooms',()=>rooms);
   dirty=true; if(saving) return; saving=true; dirty=false;
   fs.mkdir(DATA_DIR,{recursive:true},()=>fs.writeFile(RF+'.tmp',JSON.stringify(rooms),e=>{
     if(e){console.error('save rooms:',e.message);saving=false;return}
@@ -180,13 +198,16 @@ async function readJson(req,max=2e4){let b='';for await(const c of req){b+=c;if(
 // ตั้ง SESSION_SECRET ใน Environment เพื่อให้ผู้ใช้ไม่ต้องล็อกอินใหม่ทุกครั้งที่เซิร์ฟเวอร์รีสตาร์ท
 // ถ้าตั้ง ACCESS_CODE ไว้ จะใช้เป็น "รหัสเชิญ" ที่ต้องกรอกตอนสมัคร (กันคนแปลกหน้าสมัครมาใช้โควตา API ของคุณ)
 const UF=path.join(DATA_DIR,'users.json'),KF=path.join(DATA_DIR,'secret.key'),MAX_USERS=5000;
-const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const USER_RE=/^[\p{L}\p{M}\p{N}_.-]{3,20}$/u;
+// บัญชีเก่าที่สมัครด้วยอีเมล ใช้อีเมลเป็นชื่อผู้ใช้ได้ต่อ
+const normUser=s=>String(s||'').normalize('NFC').trim().toLowerCase();
 let users={}; try{users=JSON.parse(fs.readFileSync(UF,'utf8'))}catch{}
-const byEmail=new Map(Object.values(users).map(u=>[u.email,u.id]));
+const byName=new Map(Object.values(users).map(u=>[normUser(u.username||u.email),u.id]));
 let SECRET=process.env.SESSION_SECRET||''; if(!SECRET){try{SECRET=fs.readFileSync(KF,'utf8').trim()}catch{}}
 if(!SECRET){SECRET=crypto.randomBytes(32).toString('hex');try{fs.mkdirSync(DATA_DIR,{recursive:true});fs.writeFileSync(KF,SECRET,{mode:0o600})}catch(e){console.error('secret:',e.message)}}
 let usaving=false,udirty=false;
 function saveUsers(){
+  if(SB) return void sbSave('users',()=>users);
   udirty=true; if(usaving) return; usaving=true; udirty=false;
   fs.mkdir(DATA_DIR,{recursive:true},()=>fs.writeFile(UF+'.tmp',JSON.stringify(users),e=>{
     if(e){console.error('save users:',e.message);usaving=false;return}
@@ -197,7 +218,7 @@ const scrypt=(pw,salt)=>new Promise((ok,no)=>crypto.scrypt(pw,salt,64,{N:16384,r
 const DUMMY_SALT=crypto.randomBytes(16);
 const mac=s=>crypto.createHmac('sha256',SECRET).update(s).digest('base64url');
 const mkToken=u=>{const p=Buffer.from(JSON.stringify({u:u.id,e:Date.now()+30*864e5})).toString('base64url');return p+'.'+mac(p)};
-const pubUser=u=>({id:u.id,email:u.email,name:u.name});
+const pubUser=u=>({id:u.id,username:u.username||u.email,name:u.name});
 function authUser(req){
   const h=String(req.headers.authorization||''); if(!h.startsWith('Bearer ')) return null;
   const [p,s]=h.slice(7).split('.'); if(!p||!s) return null;
@@ -214,7 +235,7 @@ const clientIp=req=>String(req.headers['x-forwarded-for']||'').split(',')[0].tri
 const TOO_MANY='ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่';
 
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json'};
-http.createServer(async(req,res)=>{
+const server=http.createServer(async(req,res)=>{
   const u=new URL(req.url,'http://x');
   const send=(c,o,t='application/json; charset=utf-8')=>{res.writeHead(c,{'Content-Type':t});res.end((typeof o==='string'||Buffer.isBuffer(o))?o:JSON.stringify(o))};
   try{
@@ -225,26 +246,26 @@ http.createServer(async(req,res)=>{
         const ip=clientIp(req); if(over('reg:'+ip,10)) throw err(TOO_MANY,429);
         const q=await readJson(req);
         if(AC&&String(q.invite||'').trim()!==AC) throw err('รหัสเชิญไม่ถูกต้อง',403);
-        const email=String(q.email||'').trim().toLowerCase();
-        if(email.length>120||!EMAIL_RE.test(email)) throw err('อีเมลไม่ถูกต้อง',400);
+        const shown=String(q.username||'').normalize('NFC').trim(), username=normUser(shown);
+        if(!USER_RE.test(username)) throw err('ชื่อผู้ใช้ต้องยาว 3-20 ตัว ห้ามเว้นวรรค',400);
         const pw=String(q.password||'');
         if(pw.length<8) throw err('รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร',400);
         if(pw.length>72) throw err('รหัสผ่านยาวเกินไป (สูงสุด 72 ตัวอักษร)',400);
-        if(byEmail.has(email)) throw err('อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบแทน',409);
+        if(byName.has(username)) throw err('ชื่อผู้ใช้นี้มีคนใช้แล้ว',409);
         if(Object.keys(users).length>=MAX_USERS) throw err('ระบบรับสมาชิกเต็มแล้ว',503);
         bump('reg:'+ip,36e5);
         const salt=crypto.randomBytes(16), hash=(await scrypt(pw,salt)).toString('hex');
-        if(byEmail.has(email)) throw err('อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบแทน',409);
-        const usr={id:rid(8),email,name:clean(q.name,20)||email.split('@')[0].slice(0,20),salt:salt.toString('hex'),hash,created:Date.now()};
-        users[usr.id]=usr; byEmail.set(email,usr.id); saveUsers();
+        if(byName.has(username)) throw err('ชื่อผู้ใช้นี้มีคนใช้แล้ว',409);
+        const usr={id:rid(8),username,name:clean(shown,20),salt:salt.toString('hex'),hash,created:Date.now()};
+        users[usr.id]=usr; byName.set(username,usr.id); saveUsers();
         return send(200,{token:mkToken(usr),user:pubUser(usr)});
       }
       if(u.pathname==='/api/auth/login'&&req.method==='POST'){
-        const ip=clientIp(req), q=await readJson(req), email=String(q.email||'').trim().toLowerCase().slice(0,120), pw=String(q.password||'').slice(0,200);
-        if(over('ip:'+ip,30)||over('em:'+email,8)) throw err(TOO_MANY,429);
-        const usr=users[byEmail.get(email)], hash=await scrypt(pw,usr?Buffer.from(usr.salt,'hex'):DUMMY_SALT);
-        if(!usr||!crypto.timingSafeEqual(hash,Buffer.from(usr.hash,'hex'))){bump('ip:'+ip,6e5);bump('em:'+email,9e5);throw err('อีเมลหรือรหัสผ่านไม่ถูกต้อง',401)}
-        hits.delete('em:'+email);
+        const ip=clientIp(req), q=await readJson(req), username=normUser(q.username).slice(0,120), pw=String(q.password||'').slice(0,200);
+        if(over('ip:'+ip,30)||over('em:'+username,8)) throw err(TOO_MANY,429);
+        const usr=users[byName.get(username)], hash=await scrypt(pw,usr?Buffer.from(usr.salt,'hex'):DUMMY_SALT);
+        if(!usr||!crypto.timingSafeEqual(hash,Buffer.from(usr.hash,'hex'))){bump('ip:'+ip,6e5);bump('em:'+username,9e5);throw err('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง',401)}
+        hits.delete('em:'+username);
         return send(200,{token:mkToken(usr),user:pubUser(usr)});
       }
       const au=authUser(req); if(!au) return send(401,{error:'กรุณาเข้าสู่ระบบก่อน'});
@@ -352,4 +373,14 @@ http.createServer(async(req,res)=>{
     if(!f.startsWith(root)) return send(403,'forbidden','text/plain');
     fs.readFile(f,(e,d)=>e?send(404,'not found','text/plain'):send(200,d,MIME[path.extname(f)]||'application/octet-stream'));
   }catch(e){send(e.code>=400&&e.code<600?e.code:500,{error:e.message})}
-}).listen(PORT,()=>console.log('Match Insight พร้อมแล้วที่ http://localhost:'+PORT));
+});
+(async()=>{
+  if(SB){
+    // โหลดไม่สำเร็จ = ไม่เปิดเซิร์ฟเวอร์ กันข้อมูลว่างไปเขียนทับของจริง
+    for(const row of await (await sbFetch('?select=key,value')).json()){
+      if(row.key==='rooms') rooms=row.value;
+      if(row.key==='users'){users=row.value;byName.clear();Object.values(users).forEach(u=>byName.set(normUser(u.username||u.email),u.id))}
+    }
+  }
+  server.listen(PORT,()=>console.log('Match Insight พร้อมแล้วที่ http://localhost:'+PORT+(SB?' (Supabase)':' (เก็บเป็นไฟล์)')));
+})().catch(e=>{console.error('เชื่อม Supabase ไม่ได้:',e.message);process.exit(1)});
