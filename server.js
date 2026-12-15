@@ -243,13 +243,13 @@ async function draftPool(){
   const all=(t.teams||[]).flatMap(tm=>(tm.squad||[]).map(p=>{const x=st.get(p.id)||{},g=x.goals||0,a=x.assists||0,ps=p.position||'';
     const pos=/keeper/i.test(ps)?'GK':/midfield/i.test(ps)?'MF':/back|defen/i.test(ps)?'DF':'FW';
     return {id:p.id,n:p.name,team:tm.shortName||tm.name,pos,price:Math.round(12+Math.min(20,(g+a*.6)/Math.max(5,x.playedMatches||0)*20+g*.3))}}));
-  return ['GK','DF','MF','FW'].flatMap(k=>{const l=all.filter(p=>p.pos===k).sort((a,b)=>b.price-a.price);return [...l.slice(0,30),...l.slice(30).slice(-8)]});
+  return ['GK','DF','MF','FW'].flatMap(k=>{const l=all.filter(p=>p.pos===k).sort((a,b)=>b.price-a.price);return [...l.slice(0,60),...l.slice(60).slice(-12)]});
 }
 // คลังนักเตะสำหรับเกมฟุตดอล (5 ลีกใหญ่ แคช 6 ชม.) ใช้ 10 คำขอ/ครั้งแรก ไม่เกินโควตา 10 ต่อนาทีถ้าไม่มีคนเรียกอย่างอื่นพร้อมกัน
 const FOOT_LG={PL:'พรีเมียร์ลีก',PD:'ลาลีกา',BL1:'บุนเดสลีกา',SA:'เซเรีย อา',FL1:'ลีกเอิง'};
 async function footPool(){
   const ks=Object.keys(FOOT_LG),T=await Promise.allSettled(ks.map(k=>fd(`/competitions/${k}/teams`,21600000))),top=new Set();
-  for(const k of ks){try{((await fd(`/competitions/${k}/scorers?limit=40`,21600000)).scorers||[]).forEach(x=>top.add(x.player.id))}catch{}}
+  for(const k of ks){try{((await fd(`/competitions/${k}/scorers?limit=100`,21600000)).scorers||[]).forEach(x=>top.add(x.player.id))}catch{}}
   const now=Date.now(),out=[];
   T.forEach((r,i)=>{if(r.status!=='fulfilled')return;for(const tm of r.value.teams||[])for(const p of tm.squad||[]){
     if(!p.dateOfBirth||!p.nationality)continue; const ps=p.position||'';
