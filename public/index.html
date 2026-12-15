@@ -761,18 +761,24 @@ async function loadFan(){var c=cur,el=$("#flist");if(squads[c])return drawFan();
   catch(x){if(c===cur){el.innerHTML='<div class="bn">'+esc(x.message)+'<br><button id="fr">'+L("ลองใหม่","Retry")+'</button></div>';$("#fr").onclick=loadFan}}}
 function drawFan(){if(!squads[cur])return;var t=fan(),total=0,n=0;
   var rows=slots(t.f).reverse().map(function(r){return '<div>'+r.map(function(k){var x=t.p[k],v=0;if(x){v=points(x,k)*(t.c===k?2:1);total+=v;n++}
-    return '<button class="'+(t.c===k&&x?"c":"")+'" data-slot="'+k+'"><b'+(x?' data-pn="'+esc(x.n)+'"':'')+'>'+(x?v:"+")+'</b>'+esc(x?x.n:POS[k[0]])+'</button>'}).join("")+'</div>'}).join("");
-  $("#flist").innerHTML='<div class="panel nx"><h2>'+L("แต้มทีม ","Team points ")+total+'</h2><div class="k">'+n+'/11 · '+L("สโมสรละไม่เกิน 3 คน","max 3 per club")+'</div><div class="chips wrap">'+["4-3-3","4-4-2","3-5-2"].map(function(f){return '<button class="'+(f===t.f?"on":"")+'" data-form="'+f+'">'+f+'</button>'}).join("")+'</div><div class="fp">'+rows+'</div><p class="note">'+L("แตะช่องเพื่อเลือกนักเตะ แต้มนับหลังวันที่เลือก: ยิง 5, แอสซิสต์ 3, ทีมชนะ 1, กองหลังและประตูไม่เสียประตู 4, กัปตันคูณ 2 เปลี่ยนคนแล้วแต้มช่องนั้นเริ่มใหม่","Tap a slot to pick. Points count from the day picked: goal 5, assist 3, team win 1, GK/DF clean sheet 4, captain x2. Replacing a player restarts that slot.")+'</p></div>'}
+    return '<button class="'+(t.c===k&&x?"c":"")+'" data-slot="'+k+'"><b'+(x?' data-pn="'+esc(x.n)+'"':'')+'>'+(x?v:"+")+'</b>'+esc(x?x.n:POS[k[0]])+(x?'<br>'+(x.pr||price(x.id,x.team,+k[0]))+'M':'')+'</button>'}).join("")+'</div>'}).join("");
+  $("#flist").innerHTML='<div class="panel nx"><h2>'+L("แต้มทีม ","Team points ")+total+'</h2><div style="font-weight:700'+(cost(t)>BUDGET?';color:var(--l)':'')+'">💰 '+L("งบเหลือ ","Budget left ")+(BUDGET-cost(t))+'M / '+BUDGET+'M</div><div class="k">'+n+'/11 · '+L("สโมสรละไม่เกิน 3 คน","max 3 per club")+'</div><div class="chips wrap">'+["4-3-3","4-4-2","3-5-2"].map(function(f){return '<button class="'+(f===t.f?"on":"")+'" data-form="'+f+'">'+f+'</button>'}).join("")+'</div><div class="fp">'+rows+'</div><p class="note">'+L("แตะช่องเพื่อเลือกนักเตะ แต้มนับหลังวันที่เลือก: ยิง 5, แอสซิสต์ 3, ทีมชนะ 1, กองหลังและประตูไม่เสียประตู 4, กัปตันคูณ 2 เปลี่ยนคนแล้วแต้มช่องนั้นเริ่มใหม่","Tap a slot to pick. Points count from the day picked: goal 5, assist 3, team win 1, GK/DF clean sheet 4, captain x2. Replacing a player restarts that slot.")+'</p></div>'}
+var BUDGET=100;
+/* ราคา = พื้นฐานตามตำแหน่ง + ฟอร์มสโมสร 5 นัดล่าสุด + ผลงานยิง/แอสซิสต์ */
+function price(id,team,pos){var row=((last&&last.table)||[]).filter(function(x){return x.team===team})[0],s=stats[id]||{},g=s.goals||0,a=s.assists||0;
+  var v=[5,5.5,6.5,7][pos]+(row&&row.form?pts(row.form)/5:1)+Math.min(6,(g+a*.6)/Math.max(5,s.played||0)*7)+Math.min(2,g*.1);return Math.round(v*2)/2}
+function cost(t,skip){return Object.keys(t.p).reduce(function(s,k){var x=t.p[k];return k===skip?s:s+(x.pr||price(x.id,x.team,+k[0]))},0)}
 function pickSlot(k){var t=fan(),x=t.p[k],c=cur,used={},count={};Object.keys(t.p).forEach(function(s){used[t.p[s].id]=1;if(s!==k)count[t.p[s].team]=(count[t.p[s].team]||0)+1});
   var list=[];squads[c].forEach(function(tm){tm.squad.forEach(function(p){if(posOf(p.pos)===+k[0]&&!used[p.id])list.push({id:p.id,n:p.n,team:tm.team})})});
-  list.sort(function(a,b){return ((stats[b.id]||{}).goals||0)-((stats[a.id]||{}).goals||0)});
-  sheet('<h2>'+L("เลือก ","Pick ")+POS[k[0]]+'</h2>'+(x?'<p class="nx"><b>'+esc(x.n)+'</b></p><div class="acts"><button id="cap">'+L("ตั้งเป็นกัปตัน","Make captain")+'</button><button class="gh" id="rm">'+L("เอาออก","Remove")+'</button></div>':'')+'<input id="fq" placeholder="'+L("ค้นชื่อหรือทีม","Search name or club")+'"><div id="pl" class="nx"></div>');
-  var draw=function(){var q=$("#fq").value.toLowerCase(),a=list.filter(function(p){return (p.n+" "+p.team).toLowerCase().indexOf(q)>-1}).slice(0,30);
-    $("#pl").innerHTML=a.map(function(p){return '<button class="pick" data-id="'+p.id+'"><i class="face" data-pn="'+esc(p.n)+'"></i>'+esc(p.n)+' <span class="k">'+esc(p.team)+' · '+((stats[p.id]||{}).goals||0)+' '+L("ประตู","goals")+'</span></button>'}).join("")||'<p class="note">'+L("ไม่พบนักเตะ","No players found")+'</p>'};
+  var left=BUDGET-cost(t,k);list.forEach(function(p){p.pr=price(p.id,p.team,+k[0])});
+  list.sort(function(a,b){return (a.pr>left)-(b.pr>left)||b.pr-a.pr});
+  sheet('<h2>'+L("เลือก ","Pick ")+POS[k[0]]+'</h2><p class="k nx">'+L("ใช้ได้อีก ","Available ")+left+'M</p>'+(x?'<p class="nx"><b>'+esc(x.n)+'</b></p><div class="acts"><button id="cap">'+L("ตั้งเป็นกัปตัน","Make captain")+'</button><button class="gh" id="rm">'+L("เอาออก","Remove")+'</button></div>':'')+'<input id="fq" placeholder="'+L("ค้นชื่อหรือทีม","Search name or club")+'"><div id="pl" class="nx"></div>');
+  var draw=function(){var q=$("#fq").value.toLowerCase(),a=list.filter(function(p){return (p.n+" "+p.team).toLowerCase().indexOf(q)>-1}).slice(0,40);
+    $("#pl").innerHTML=a.map(function(p){return '<button class="pick" data-id="'+p.id+'"'+(p.pr>left?' style="opacity:.4"':'')+'><b style="float:right">'+p.pr+'M</b><i class="face" data-pn="'+esc(p.n)+'"></i>'+esc(p.n)+' <span class="k">'+esc(p.team)+' · '+((stats[p.id]||{}).goals||0)+' '+L("ประตู","goals")+'</span></button>'}).join("")||'<p class="note">'+L("ไม่พบนักเตะ","No players found")+'</p>'};
   $("#fq").oninput=draw;draw();
   var done=function(){saveFan(t);$("#td").close();drawFan()};
-  $("#pl").onclick=function(e){var b=e.target.closest("[data-id]");if(!b)return;var p=list.filter(function(p){return String(p.id)===b.dataset.id})[0];if(count[p.team]>=3)return void($("#fq").placeholder=L("สโมสรนี้ครบ 3 คนแล้ว","3 players from this club already"),$("#fq").value="",draw());
-    var s=stats[p.id]||{};t.p[k]={id:p.id,n:p.n,team:p.team,g:s.goals||0,a:s.assists||0,at:Date.now()};done();record(L("เลือกนักเตะ: ","Picked: ")+p.n)};
+  $("#pl").onclick=function(e){var b=e.target.closest("[data-id]");if(!b)return;var p=list.filter(function(p){return String(p.id)===b.dataset.id})[0];if(p.pr>left)return toast(L("งบไม่พอ","Not enough budget"));if(count[p.team]>=3)return void($("#fq").placeholder=L("สโมสรนี้ครบ 3 คนแล้ว","3 players from this club already"),$("#fq").value="",draw());
+    var s=stats[p.id]||{};Object.keys(t.p).forEach(function(i){var y=t.p[i];if(!y.pr)y.pr=price(y.id,y.team,+i[0])});t.p[k]={pr:p.pr,id:p.id,n:p.n,team:p.team,g:s.goals||0,a:s.assists||0,at:Date.now()};done();record(L("เลือกนักเตะ: ","Picked: ")+p.n)};
   if(x){$("#cap").onclick=function(){t.c=k;done()};$("#rm").onclick=function(){delete t.p[k];if(t.c===k)t.c="";done()}}}
 $("#flist").onclick=function(e){var f=e.target.closest("[data-form]"),sl=e.target.closest("[data-slot]");if(sl)return pickSlot(sl.dataset.slot);
   if(f){var t=fan(),ok={};slots(f.dataset.form).forEach(function(r){r.forEach(function(k){ok[k]=1})});Object.keys(t.p).forEach(function(k){if(!ok[k])delete t.p[k]});if(!ok[t.c])t.c="";t.f=f.dataset.form;saveFan(t);drawFan()}};
@@ -971,6 +977,58 @@ i.face{flex:none;display:inline-block;width:34px;height:34px;border-radius:50%;b
     if(wait[n])return void wait[n].push(el);wait[n]=[el];queue.push(n);next()}
   var io=new IntersectionObserver(function(a){a.forEach(function(x){if(x.isIntersecting){io.unobserve(x.target);load(x.target)}})});
   new MutationObserver(function(){document.querySelectorAll("[data-pn]:not([data-seen])").forEach(function(el){el.setAttribute("data-seen","");io.observe(el)})}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<script>
+/* ฉายา ดวล การ์ดสรุป และแชตในห้อง */
+(function(){
+  var chat={},draft="",vs={},timer;
+  function ranked(){var D=(boardData[cur]||{}).data,wk=boardWk[cur]||0;
+    return((D&&D.members)||[]).map(function(m){return{m:m,pts:wk?(m.wk[wk]||0):m.tot}}).sort(function(a,b){return b.pts-a.pts||b.m.exact-a.m.exact||b.m.hit-a.m.hit})}
+  function titles(rows){var t={},wk=boardWk[cur]||0;if(!rows.length)return t;
+    var add=function(m,s){(t[m.id]=t[m.id]||[]).push(s)},lead=rows[0];
+    if(lead.pts>0)add(lead.m,"👑 "+(wk?L("เซียนประจำสัปดาห์","Star of the week"):L("จ่าฝูง","Leader")));
+    var ex=rows.slice().sort(function(a,b){return b.m.exact-a.m.exact})[0];if(ex.m.exact>0)add(ex.m,"🎯 "+L("ตาทิพย์","Sharpshooter"));
+    var low=rows.filter(function(x){return x.m.n>=3&&x.m.id!==lead.m.id}).sort(function(a,b){return a.m.hit/a.m.n-b.m.hit/b.m.n})[0];
+    if(low)add(low.m,"🙈 "+L("หมอดูตาบอด","Blind prophet"));return t}
+  function duel(a,b){var r=[0,0,0];Object.keys(a.done||{}).forEach(function(f){if(b.done&&f in b.done){var d=a.done[f]-b.done[f];r[d>0?0:d<0?2:1]++}});return r}
+  function send(text){var rm=myRoom(),c=cur;if(!rm||!text.trim())return;
+    api("/api/room/chat",{method:"POST",body:JSON.stringify({code:rm.code,mid:rm.mid,text:text})}).then(function(r){chat[c]=r.items;if(c===cur){draft="";var i=$("#cin");if(i)i.value="";msgs()}}).catch(function(e){toast(e.message)})}
+  function msgs(){var el=$("#cms"),rm=myRoom();if(!el||!rm)return;
+    var h=(chat[cur]||[]).map(function(x){return '<div class="b '+(x.uid===rm.uid?"u":"a")+'"><div style="font-size:.7rem;opacity:.7">'+esc(x.nick)+" · "+hm(x.at)+'</div>'+esc(x.text)+'</div>'}).join("")||'<p class="note">'+L("ยังเงียบอยู่ เปิดแซวก่อนเลย","Quiet so far. Say something!")+'</p>';
+    if(el.__h!==h){el.__h=h;el.innerHTML=h;el.scrollTop=el.scrollHeight}}
+  function poll(){clearTimeout(timer);var rm=myRoom(),c=cur,el=$("#cms");if(!rm||!el)return;
+    var again=function(){timer=setTimeout(poll,8000)};
+    if(document.hidden||!el.offsetParent||!auTk)return again();
+    api("/api/room/chat?code="+encodeURIComponent(rm.code)+"&mid="+encodeURIComponent(rm.mid)).then(function(r){chat[c]=r.items;if(c===cur)msgs()}).catch(function(){}).then(again)}
+  function card(){var rows=ranked().slice(0,10),t=titles(ranked()),d=boardData[cur].data,wk=boardWk[cur]||0;
+    var c=document.createElement("canvas"),x=c.getContext("2d");c.width=1080;c.height=330+rows.length*120;
+    x.fillStyle="#0b3d20";x.fillRect(0,0,c.width,c.height);x.textAlign="center";x.fillStyle="#ffc83d";x.font="bold 64px sans-serif";x.fillText("⚽ "+d.name,540,110,1000);
+    x.fillStyle="#fff";x.font="40px sans-serif";x.fillText(wk?L("อันดับสัปดาห์ ","Week ")+wk:L("อันดับรวม","Overall ranking"),540,180);
+    rows.forEach(function(r,i){var y=230+i*120;x.fillStyle=i?"rgba(255,255,255,.1)":"rgba(255,200,61,.28)";x.fillRect(60,y,960,104);
+      x.textAlign="left";x.fillStyle="#fff";x.font="bold 44px sans-serif";x.fillText((i+1)+".  "+r.m.nick,90,y+50,700);
+      x.font="28px sans-serif";x.fillStyle="#cfe8d8";x.fillText((t[r.m.id]||[]).join("  "),150,y+90,700);
+      x.textAlign="right";x.fillStyle="#fff";x.font="bold 56px sans-serif";x.fillText(r.pts,990,y+72)});
+    var url=c.toDataURL("image/png");
+    sheet('<img alt="" src="'+url+'" style="width:100%;border-radius:12px"><button id="cshare" style="width:100%;margin-top:10px">'+L("ส่งรูปเข้า LINE","Share image")+'</button>');
+    c.toBlob(function(blob){var f=new File([blob],"ranking.png",{type:"image/png"});
+      $("#cshare").onclick=function(){if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(function(){});
+        else toast(L("เครื่องนี้แชร์รูปไม่ได้ ให้แคปหน้าจอแทน","Can't share here, take a screenshot"))}})}
+  var base=drawBoard;
+  drawBoard=function(){var i=$("#cin"),focus=i&&document.activeElement===i;base();
+    var box=$("#rm2"),rm=myRoom(),old=$("#rm3");if(old)old.remove();if(!box||!rm)return;
+    var rows=ranked(),t=titles(rows),me=rows.filter(function(x){return x.m.id===rm.uid})[0];
+    box.querySelectorAll("details").forEach(function(el,n){var s=t[rows[n].m.id];if(s)el.querySelector("summary").insertAdjacentHTML("afterend",'<div class="k nx" style="padding-left:32px">'+s.join(" · ")+'</div>')});
+    var others=rows.filter(function(x){return x.m.id!==rm.uid});
+    if(me&&others.length){var o=others.filter(function(x){return x.m.id===vs[cur]})[0]||others[0],r=duel(me.m,o.m);
+      box.insertAdjacentHTML("beforeend",'<div class="nx"><h2 style="margin-top:14px">⚔️ '+L("ดวล 1 ต่อ 1","Head to head")+'</h2><div class="chips wrap">'+others.map(function(x){return '<button class="'+(x===o?"on":"")+'" data-vs="'+esc(x.m.id)+'">'+esc(x.m.nick)+'</button>'}).join("")+'</div><div class="sg"><div><b>'+r[0]+'</b>'+L("คุณชนะ","You won")+'</div><div><b>'+r[1]+'</b>'+L("เสมอ","Even")+'</div><div><b>'+r[2]+'</b>'+esc(o.m.nick)+L(" ชนะ"," won")+'</div></div><button class="gh" id="dare" style="width:100%">'+L("ส่งคำท้า","Send a challenge")+'</button></div>');
+      $("#dare").onclick=function(){send("⚔️ "+L("ท้าดวล ","I challenge ")+o.m.nick+L(" ทายคู่หน้าให้ไว!"," - predict the next match!"))}}
+    if(rows.length){box.insertAdjacentHTML("beforeend",'<button id="mkcard" style="width:100%;margin-top:10px">🖼️ '+L("การ์ดสรุปอันดับ","Ranking card")+'</button>');$("#mkcard").onclick=card}
+    box.insertAdjacentHTML("afterend",'<div class="panel nx" id="rm3"><h2>💬 '+L("แชตในห้อง","Room chat")+'</h2><div id="cms" style="max-height:280px;overflow-y:auto"></div><div class="chips wrap">'+["😂","🔥","😭","👑","🙈"].map(function(e){return '<button data-em="'+e+'">'+e+'</button>'}).join("")+'</div><div class="ask"><input id="cin" maxlength="200" placeholder="'+L("แซวเพื่อน…","Say something…")+'"><button id="csend">'+L("ส่ง","Send")+'</button></div></div>');
+    var n=$("#cin");n.value=draft;n.oninput=function(){draft=n.value};n.onkeydown=function(e){if(e.key==="Enter")send(n.value)};if(focus)n.focus();
+    $("#csend").onclick=function(){send(n.value)};msgs();poll()};
+  $("#flist").addEventListener("click",function(e){var v=e.target.closest("[data-vs]"),m=e.target.closest("[data-em]");
+    if(v){vs[cur]=v.dataset.vs;drawBoard()}if(m)send(m.dataset.em)});
 })();
 </script>
 </body>
