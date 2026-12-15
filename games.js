@@ -32,10 +32,13 @@ module.exports=(err,getPool,getFoot)=>{
     if(r.type==='foot'){const top=r.pool.filter(x=>x.top);r.qs=shuffle(top.length>=12?top:r.pool).slice(0,5)}
     next(r);
   }
-  function next(r){r.moves={};r.G={};r.t=Date.now();r.reveal=0}
+  function next(r){r.moves={};r.G=[];r.t=r.tt=Date.now();r.gi=0;r.idle=0;r.reveal=0}
   // เทียบนักเตะที่ทายกับตัวจริง (เซิร์ฟเวอร์เทียบเอง ไม่ส่งคำตอบไปหน้าเว็บ)
-  const rowOf=(x,s)=>{const e=(a,b)=>a===b?'y':'n';return {id:x.id,n:x.n,ok:x.id===s.id,c:[[x.lg,e(x.lg,s.lg)],[x.team,e(x.team,s.team)],[x.nat,e(x.nat,s.nat)],[x.pos,e(x.pos,s.pos)],[x.age,x.age===s.age?'y':s.age>x.age?'u':'d']]}};
-  const gk=(r,p)=>r.team?'t'+p.t:p.id;
+  const rowOf=(x,s)=>{const e=(a,b)=>a===b?'y':'n';return {id:x.id,n:x.n,cr:x.cr,ok:x.id===s.id,c:[[x.lg,e(x.lg,s.lg)],[x.team,e(x.team,s.team)],[x.nat,e(x.nat,s.nat)],[x.pos,e(x.pos,s.pos)],[x.age,x.age===s.age?'y':s.age>x.age?'u':'d']]}};
+  const TURN=25000,FLIM=r=>Math.min(12,r.players.length*5);
+  // ลำดับตา: โหมดทีมสลับเขียว/ส้ม ไม่งั้นตามลำดับผู้เล่น
+  const order=r=>{if(!r.team)return r.players;const a=r.players.filter(p=>!p.t),b=r.players.filter(p=>p.t),o=[];for(let i=0;i<Math.max(a.length,b.length);i++){if(a[i])o.push(a[i]);if(b[i])o.push(b[i])}return o};
+  const fturn=r=>{const o=order(r);return o[r.gi%o.length]};
   const shooter=r=>r.players[r.i%2],keeper=r=>r.players[(r.i+1)%2];
   const turn=r=>{const n=r.players.length,round=r.i/n|0,k=r.i%n;return r.players[round%2?n-1-k:k]};
   const spent=p=>p.team.reduce((s,x)=>s+x.price,0);
@@ -71,11 +74,12 @@ module.exports=(err,getPool,getFoot)=>{
       r.i++;next(r);
       if(r.i>=10&&r.i%2===0&&r.players[0].score!==r.players[1].score)r.phase='end';
     }else if(r.type==='quiz'||r.type==='who'||r.type==='foot'){
-      const q=r.qs[r.i],limit=r.type==='quiz'?12000:r.type==='foot'?90000:30000;
+      const q=r.qs[r.i],limit=r.type==='quiz'?12000:r.type==='foot'?9e9:30000;
       if(!r.reveal){
-        const done=r.type==='quiz'?r.players.every(p=>r.moves[p.id]!==undefined):r.winner;
+        if(r.type==='foot'&&!r.winner&&now-r.tt>TURN){r.gi++;r.idle++;r.tt=now}
+        const done=r.type==='quiz'?r.players.every(p=>r.moves[p.id]!==undefined):r.type==='foot'?(r.winner||r.G.length>=FLIM(r)||r.idle>=r.players.length*2):r.winner;
         if(done||age>limit){r.reveal=now;r.log=[r.type==='quiz'?'เฉลย: '+q.ans:(r.winner?r.winner+' ทายถูก! ':'หมดเวลา ')+'คำตอบ: '+(r.type==='foot'?q.n+' ('+q.team+')':q.names[0])]}
-      }else if(now-r.reveal>3000){r.i++;r.winner=null;next(r);if(r.i>=r.qs.length)r.phase='end'}
+      }else if(now-r.reveal>(r.type==='foot'?6500:3000)){r.i++;r.winner=null;next(r);if(r.i>=r.qs.length)r.phase='end'}
     }else if(age>30000){
       const p=turn(r),x=r.pool.filter(x=>canPick(r,p,x)).sort((a,b)=>b.price-a.price)[0];
       if(x)pick(r,p,x);else r.phase='end';
@@ -90,7 +94,7 @@ module.exports=(err,getPool,getFoot)=>{
     if(r.type==='quiz'){o.q=r.qs[r.i].q;o.opts=r.qs[r.i].opts}
     if(r.type==='who')o.clues=r.qs[r.i].clues.slice(0,1+Math.min(3,o.age/6000|0));
     if(r.type==='draft')o.turn=turn(r).id;
-    if(r.type==='foot'){const mp=r.players.find(x=>x.id===me),s=r.qs[r.i];o.board=((mp&&r.G[gk(r,mp)])||[]).map(id=>rowOf(r.pool.find(y=>y.id===id),s))}
+    if(r.type==='foot'){const s=r.qs[r.i],t=fturn(r);o.board=r.G.map(z=>({...rowOf(r.pool.find(y=>y.id===z.id),s),by:z.by}));o.turn=t.id;o.tage=Date.now()-r.tt;o.tlim=TURN;o.max=FLIM(r);if(r.reveal)o.ans=s}
     return o;
   }
   return async function(au,q){
@@ -122,11 +126,11 @@ module.exports=(err,getPool,getFoot)=>{
       if(r.type==='pen'){if((me===shooter(r).id||me===keeper(r).id)&&r.moves[me]===undefined&&[0,1,2].includes(q.v))r.moves[me]=q.v}
       else if(r.type==='quiz'){if(r.moves[me]===undefined){r.moves[me]=q.v;const x=r.qs[r.i];if(x.opts[q.v]===x.ans)p.score+=100+Math.max(0,Math.round((12000-(Date.now()-r.t))/120))}}
       else if(r.type==='foot'){
-        const x=r.pool.find(y=>y.id===q.v),s=r.qs[r.i],k=gk(r,p),b=r.G[k]=r.G[k]||[];
+        if(fturn(r).id!==me)throw err('ยังไม่ถึงตาคุณ',409);
+        const x=r.pool.find(y=>y.id===q.v),s=r.qs[r.i],b=r.G;
         if(!x)throw err('ไม่พบนักเตะคนนี้',400);
-        if(b.length>=10)throw err('ทายครบ 10 ครั้งแล้ว',400);
-        if(b.includes(x.id))throw err('ทายคนนี้ไปแล้ว',400);
-        b.push(x.id);
+        if(b.some(z=>z.id===x.id))throw err('มีคนทายคนนี้ไปแล้ว',400);
+        b.push({id:x.id,by:me});r.gi++;r.tt=Date.now();r.idle=0;
         if(x.id===s.id){p.score+=Math.max(100,500-60*(b.length-1));r.winner=name}
       }else if(r.type==='who'){
         if(Date.now()-(r.moves[me]||0)<2000)throw err('รอ 2 วินาทีแล้วทายใหม่',429);
@@ -140,6 +144,6 @@ module.exports=(err,getPool,getFoot)=>{
       }
       tick(r);
     }
-    const out=view(r,me);if(q.op==='pool')out.pool=r.type==='foot'?r.pool.map(x=>({id:x.id,n:x.n,team:x.team,pos:x.pos})):r.pool;return out;
+    const out=view(r,me);if(q.op==='pool')out.pool=r.type==='foot'?r.pool.map(x=>({id:x.id,n:x.n,team:x.team,pos:x.pos,cr:x.cr})):r.pool;return out;
   };
 };
