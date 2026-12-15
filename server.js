@@ -236,6 +236,17 @@ const bump=(k,w)=>{const h=hits.get(k),n=Date.now();if(h&&n<h.t+h.w)h.c++;else h
 const clientIp=req=>String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress||'?';
 const TOO_MANY='ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่';
 
+// คลังนักเตะสำหรับเกมดราฟต์ (พรีเมียร์ลีก)
+async function draftPool(){
+  const [t,s]=await Promise.all([fd('/competitions/PL/teams',21600000),fd('/competitions/PL/scorers?limit=500')]);
+  const st=new Map((s.scorers||[]).map(x=>[x.player.id,x]));
+  const all=(t.teams||[]).flatMap(tm=>(tm.squad||[]).map(p=>{const x=st.get(p.id)||{},g=x.goals||0,a=x.assists||0,ps=p.position||'';
+    const pos=/keeper/i.test(ps)?'GK':/midfield/i.test(ps)?'MF':/back|defen/i.test(ps)?'DF':'FW';
+    return {id:p.id,n:p.name,team:tm.shortName||tm.name,pos,price:Math.round(12+Math.min(20,(g+a*.6)/Math.max(5,x.playedMatches||0)*20+g*.3))}}));
+  return ['GK','DF','MF','FW'].flatMap(k=>{const l=all.filter(p=>p.pos===k).sort((a,b)=>b.price-a.price);return [...l.slice(0,30),...l.slice(30).slice(-8)]});
+}
+const game=require('./games')(err,draftPool);
+
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer(async(req,res)=>{
   const u=new URL(req.url,'http://x');
@@ -271,6 +282,7 @@ const server=http.createServer(async(req,res)=>{
         return send(200,{token:mkToken(usr),user:pubUser(usr)});
       }
       const au=authUser(req); if(!au) return send(401,{error:'กรุณาเข้าสู่ระบบก่อน'});
+      if(u.pathname==='/api/game'&&req.method==='POST') return send(200,await game(au,await readJson(req)));
       if(u.pathname==='/api/status') return send(200,{football:!!FD,vision:!!(AK||GK)});
       if(u.pathname==='/api/news') return send(200,{items:await news()});
       if(u.pathname==='/api/matches'){const code=(u.searchParams.get('comp')||'PL').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); return send(200,await league(code));}
@@ -388,6 +400,7 @@ const server=http.createServer(async(req,res)=>{
     fs.readFile(f,(e,d)=>e?send(404,'not found','text/plain'):send(200,d,MIME[path.extname(f)]||'application/octet-stream'));
   }catch(e){send(e.code>=400&&e.code<600?e.code:500,{error:e.message})}
 });
+require('./ball')(server,t=>authUser({headers:{authorization:'Bearer '+t}}));
 (async()=>{
   if(SB){
     // โหลดไม่สำเร็จ = ไม่เปิดเซิร์ฟเวอร์ กันข้อมูลว่างไปเขียนทับของจริง
