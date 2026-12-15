@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>โหมดเกม</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0b0e1a;color:#fff;font-family:system-ui,sans-serif;text-align:center}main{max-width:520px;margin:auto;padding:16px}
+button,input{font:inherit;border:0;border-radius:14px;padding:14px;margin:4px 0;width:100%;box-sizing:border-box}
+button{background:#5b3df5;color:#fff;font-weight:700}button:disabled{opacity:.4}.g{background:#222739}
+.row{display:flex;gap:8px}.card{background:#171b2b;border-radius:18px;padding:14px;margin:10px 0}
+a{color:#9db0ff}.big{font-size:2rem;font-weight:800}#err{color:#ff8d7d;min-height:1.4em}#pl{max-height:45vh;overflow:auto}
+</style></head><body><main><a href="/">← กลับแอป</a><h1>🎮 โหมดเกม</h1><div id="err"></div><div id="app"></div></main>
+<script>
+var $=function(s){return document.querySelector(s)},tk=localStorage.getItem("tk"),code="",st=null,pool=null,last="";
+var NAMES={pen:"🥅 ดวลจุดโทษ",quiz:"⚡ ควิซบอลแข่งไว",who:"🕵️ ทายนักเตะปริศนา",draft:"📋 ดราฟต์ทีมสด"};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function call(b){return fetch("/api/game",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+tk},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})})}
+function act(b){b.code=b.code||code;$("#err").textContent="";return call(b).then(function(j){code=j.code;if(j.pool)pool=j.pool;st=j;draw()}).catch(function(e){$("#err").textContent=e.message})}
+function btn(label,on,cls,off){return '<button class="'+(cls||"")+'" data-a=\''+esc(JSON.stringify(on))+"'"+(off?" disabled":"")+">"+esc(label)+"</button>"}
+function menu(){$("#app").innerHTML='<a href="/headball.html"><button>⚽ เตะบอลหัวโต</button></a>'+Object.keys(NAMES).map(function(k){return btn(NAMES[k],{op:"create",type:k})}).join("")+'<div class="card"><input id="rc" inputmode="numeric" maxlength="4" placeholder="รหัสห้อง 4 ตัว"><button class="g" id="jn">เข้าห้องเพื่อน</button></div>';
+  $("#jn").onclick=function(){act({op:"join",code:$("#rc").value.trim()})}}
+function scores(s){return '<div class="card">'+s.players.slice().sort(function(a,b){return b.score-a.score}).map(function(p){return "<div>"+esc(p.name)+(p.id===s.me?" (คุณ)":"")+" <b>"+p.score+"</b>"+(s.type==="draft"?" · ใช้ "+p.spent+"M<br><small>"+p.team.map(function(x){return esc(x.pos+" "+x.n)}).join(", ")+"</small>":"")+"</div>"}).join("")+"</div>"}
+function draw(){var s=st,h="<h2>"+NAMES[s.type]+'</h2><div>รหัสห้อง <span class="big">'+s.code+"</span></div>"+scores(s);
+  if(s.phase!=="play"){h+=(s.phase==="end"?'<div class="big">จบเกม 🏆</div>':"<p>ส่งรหัสให้เพื่อน แล้วรอเข้าห้อง</p>")+(s.me===s.host?btn(s.phase==="end"?"เล่นอีกรอบ":"เริ่มเกม",{op:"start"}):"<p>รอหัวห้องกดเริ่ม</p>")}
+  else if(s.type==="pen"){var mine=s.me===s.shooter||s.me===s.keeper;h+='<p class="big">ลูกที่ '+(s.i+1)+"</p><p>"+(s.me===s.shooter?"คุณเป็นคนยิง เลือกมุม":"คุณเป็นประตู เลือกพุ่ง")+(s.moved?" (รอเพื่อน…)":"")+'</p><div class="row">'+["⬅️ ซ้าย","⬆️ กลาง","➡️ ขวา"].map(function(t,v){return btn(t,{op:"move",i:s.i,v:v},"",!mine||s.moved)}).join("")+"</div>"}
+  else if(s.type==="quiz")h+='<div class="card big">'+esc(s.q)+"</div>"+s.opts.map(function(o,v){return btn(o,{op:"move",i:s.i,v:v},"g",s.moved||s.reveal)}).join("");
+  else if(s.type==="who")h+='<div class="card">'+s.clues.map(function(c){return "<p>🔎 "+esc(c)+"</p>"}).join("")+'</div><input id="gs" placeholder="พิมพ์นามสกุลหรือชื่อที่คนเรียก"><button id="go">ทาย</button>';
+  else h+="<p class=big>"+(s.turn===s.me?"ตาคุณเลือก!":"รอเพื่อนเลือก…")+'</p><p>ทีม 5 คน: GK, DF, MF, FW, FW งบ 100M · เหลือเวลา <b id="tm"></b></p><div id="pl"></div>';
+  h+=(s.log||[]).map(function(l){return "<div>"+esc(l)+"</div>"}).join("");
+  // วาดใหม่เฉพาะตอนมีอะไรเปลี่ยน ช่องพิมพ์จะได้ไม่หาย
+  var key=JSON.stringify([s.phase,s.i,s.players,s.log,s.moved&&s.type!=="who",s.reveal,(s.clues||[]).length,!!pool]);
+  if(key!==last){last=key;var old=$("#gs"),val=old?old.value:"",y=$("#pl")?$("#pl").scrollTop:0;$("#app").innerHTML=h;
+    if($("#gs")){$("#gs").value=val;$("#go").onclick=function(){act({op:"move",i:s.i,v:$("#gs").value})}}
+    if($("#pl")&&pool){var used={};s.players.forEach(function(p){p.team.forEach(function(x){used[x.id]=1})});
+      $("#pl").innerHTML=pool.filter(function(x){return !used[x.id]}).map(function(x){return btn(x.pos+" · "+x.n+" ("+x.team+") "+x.price+"M",{op:"move",i:s.i,v:x.id},"g",s.turn!==s.me)}).join("");$("#pl").scrollTop=y}}
+  if($("#tm"))$("#tm").textContent=Math.max(0,30-Math.floor(s.age/1000))+" วิ";
+  if(s.type==="draft"&&s.phase==="play"&&!pool)act({op:"pool"})}
+$("#app").onclick=function(e){var b=e.target.closest("[data-a]");if(b){var a=JSON.parse(b.dataset.a);if(a.op==="start")pool=null;act(a)}};
+if(!tk)$("#app").innerHTML='<p>กรุณา <a href="/">เข้าสู่ระบบ</a> ก่อน</p>';else{menu();
+  (function loop(){setTimeout(function(){(code&&!document.hidden?call({op:"state",code:code}).then(function(j){st=j;draw()}).catch(function(e){$("#err").textContent=e.message}):Promise.resolve()).then(loop)},1000)})()}
+</script></body></html>
