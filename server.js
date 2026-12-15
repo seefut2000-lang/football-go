@@ -437,3 +437,5 @@ require('./ball')(server,t=>authUser({headers:{authorization:'Bearer '+t}}));
   }
   server.listen(PORT,()=>console.log('Match Insight พร้อมแล้วที่ http://localhost:'+PORT+(SB?' (Supabase)':' (เก็บเป็นไฟล์)')));
 })().catch(e=>{console.error('เชื่อม Supabase ไม่ได้:',e.message);process.exit(1)});
+
+process.on('uncaughtException',e=>console.error('uncaught',e));process.on('unhandledRejection',e=>console.error('unhandled',e));
