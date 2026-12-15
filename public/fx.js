@@ -1,0 +1,13 @@
+// เสียงสังเคราะห์ + สั่น + ปุ่มเปิด/ปิดเสียง ใช้ร่วมกันทุกเกม (ไม่ต้องมีไฟล์เสียง)
+var FX=(function(){var c,mg,on=1;try{on=localStorage.getItem("mute")?0:1}catch(e){}
+function ctx(){if(!c){try{c=new(window.AudioContext||window.webkitAudioContext)();mg=c.createGain();mg.gain.value=.55;mg.connect(c.destination)}catch(e){}}if(c&&c.state==="suspended")c.resume();return c}
+function tone(f,d,t,v,s){var a=ctx();if(!a)return;var o=a.createOscillator(),g=a.createGain(),n=a.currentTime+(s||0);o.type=t||"sine";o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(40,f*.45),n+d);g.gain.setValueAtTime(v||.3,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(mg);o.start(n);o.stop(n+d)}
+function noise(d,v,fq){var a=ctx();if(!a)return;var b=a.createBuffer(1,a.sampleRate*d|0,a.sampleRate),k=b.getChannelData(0);for(var i=0;i<k.length;i++)k[i]=(Math.random()*2-1)*(1-i/k.length);var o=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();o.buffer=b;f.type="bandpass";f.frequency.value=fq||1500;g.gain.value=v||.3;o.connect(f);f.connect(g);g.connect(mg);o.start()}
+var P={kick:function(s){tone(170+s*6,.16,"sine",.55);noise(.07,.3,900)},head:function(s){tone(240,.12,"triangle",.4);noise(.05,.18,2600)},post:function(){tone(1250,.5,"sine",.22);tone(1880,.35,"sine",.1)},land:function(){noise(.08,.14,320)},
+goal:function(){noise(1.5,.3,700);[523,659,784,1046].forEach(function(f,i){setTimeout(function(){tone(f,.5,"triangle",.2)},i*90)})},save:function(){tone(300,.2,"square",.14);noise(.12,.22,600)},
+click:function(){tone(700,.05,"square",.05)},flip:function(){tone(520,.07,"triangle",.12)},ok:function(){tone(660,.12,"sine",.2);setTimeout(function(){tone(990,.18,"sine",.2)},90)},no:function(){tone(200,.25,"sawtooth",.12)}};
+addEventListener("pointerdown",ctx);addEventListener("keydown",ctx);
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("button,a.gm")&&!e.target.closest("#pad,#mute"))FX.play("click")});
+document.addEventListener("DOMContentLoaded",function(){var m=document.createElement("span");m.id="mute";m.setAttribute("role","button");m.style.cssText="position:fixed;top:8px;right:8px;z-index:20;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(8px);cursor:pointer;user-select:none";
+m.textContent=on?"🔊":"🔇";m.onclick=function(){on=on?0:1;m.textContent=on?"🔊":"🔇";try{on?localStorage.removeItem("mute"):localStorage.setItem("mute","1")}catch(e){}};document.body.appendChild(m)});
+return{play:function(n,s){if(on&&P[n])try{P[n](s||0)}catch(e){}},haptic:function(p){if(on&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}}})();
