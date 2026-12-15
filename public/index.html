@@ -363,6 +363,18 @@ html.na #auth{display:block}
 @media (max-height:640px){.au-logo{margin-bottom:10px}.au-sub{display:none}}
 @media (max-width:400px){.au-logo b{font-size:1.3rem}.au-logo{gap:10px}}
 </style>
+<style>
+/* ลดความหน่วงหน้าล็อกอิน */
+html.na main,html.na nav,html.na #toast{display:none}
+html.na body::after{display:none}
+#auth .au-beam{filter:none;mix-blend-mode:normal;animation:none;opacity:.3}
+#auth .au-crowd,#auth .au-pitch,#auth .au-go:before{animation:none}
+#auth .au-go:before{display:none}
+#auth .au-lamp{filter:none}
+#auth .au-ball{display:none}
+#auth .au-card,#auth .au-tick{-webkit-backdrop-filter:none;backdrop-filter:none;background:#08161e}
+#auth .au-card{box-shadow:0 16px 40px rgba(0,0,0,.5)}
+</style>
 </head>
 <body>
 <main>
@@ -441,8 +453,7 @@ html.na #auth{display:block}
 <h1 id="au-h">เข้าสู่สนาม</h1><p class="au-sub" id="au-sub">วิเคราะห์ฟอร์ม ดูโปรแกรม ก่อนเสียงนกหวีดดัง</p>
 <div class="au-tabs" role="tablist"><i></i><button type="button" role="tab" data-m="login" aria-selected="true">เข้าสู่ระบบ</button><button type="button" role="tab" data-m="reg" aria-selected="false">สมัครสมาชิก</button></div>
 <form id="au-f" novalidate>
-<label id="au-nw" hidden><span>ชื่อเล่น</span><input id="au-name" maxlength="20" autocomplete="nickname" placeholder="เช่น น้องโกล"></label>
-<label><span>อีเมล</span><input id="au-em" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></label>
+<label><span>ชื่อผู้ใช้</span><input id="au-em" type="text" maxlength="120" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="User"></label>
 <label><span>รหัสผ่าน</span><span class="au-pw"><input id="au-pw" type="password" maxlength="72" autocomplete="current-password" placeholder="อย่างน้อย 8 ตัวอักษร"><button type="button" id="au-eye" aria-label="แสดงรหัสผ่าน"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
 <div id="au-meter" data-s="0" hidden><i></i><i></i><i></i><i></i></div>
 <label id="au-iw" hidden><span>รหัสเชิญ</span><input id="au-iv" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="รหัสจากผู้ดูแลระบบ"></label>
@@ -473,6 +484,7 @@ var EN={"พรีเมียร์ลีก":"Premier League","ลาลีก
 Object.assign(EN,{"บิลและประวัติ":"Slips & history","บิลของฉัน":"My slips","ประวัติการทำรายการ":"Activity history","บันทึกไว้ในเครื่องนี้เท่านั้น บิลคือใบสรุปผลวิเคราะห์ ไม่ใช่การวางเดิมพัน":"Saved on this device only. A slip is an analysis summary, not a bet.","เลือกวิธีดูผลอีกครั้ง":"Choose view again","บิล":"Slips"});
 Object.assign(EN,{"สวัสดี! เราชื่อน้องโกล แตะเราได้นะ":"Hi! I am Goal. Tap me!","แตะมาสคอต":"Tap the mascot"});
 Object.assign(EN,{"ความแม่น":"Accuracy"});
+Object.assign(EN,{"ชื่อผู้ใช้":"Username","กรุณาใส่ชื่อผู้ใช้":"Enter your username","ชื่อผู้ใช้ต้องยาว 3-20 ตัว ห้ามเว้นวรรค":"Username must be 3-20 characters with no spaces","ชื่อผู้ใช้นี้มีคนใช้แล้ว":"This username is taken","ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง":"Incorrect username or password"});
 Object.assign(EN,{"เข้าสู่สนาม":"Enter the stadium","สมัครเข้าทีม":"Join the squad","วิเคราะห์ฟอร์ม ดูโปรแกรม ก่อนเสียงนกหวีดดัง":"Read the form, check the fixtures, before the whistle","สร้างบัญชีใหม่ใช้เวลาไม่ถึงนาที":"Create your account in under a minute","เข้าสู่ระบบ":"Log in","สมัครสมาชิก":"Sign up","ชื่อเล่น":"Nickname","อีเมล":"Email","รหัสผ่าน":"Password","รหัสเชิญ":"Invite code","เช่น น้องโกล":"e.g. Goal","อย่างน้อย 8 ตัวอักษร":"At least 8 characters","รหัสจากผู้ดูแลระบบ":"Code from the admin","แสดงรหัสผ่าน":"Show password","เข้าสนาม":"Kick off","สมัครและเข้าสนาม":"Sign up & kick off","ข้อมูลเพื่อการวิเคราะห์เท่านั้น ไม่ใช่คำแนะนำให้เดิมพัน":"For analysis only. Not betting advice.","อีเมลไม่ถูกต้อง":"Invalid email address","รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร":"Password must be at least 8 characters","รหัสผ่านยาวเกินไป (สูงสุด 72 ตัวอักษร)":"Password too long (max 72 characters)","อีเมลนี้สมัครไว้แล้ว ลองเข้าสู่ระบบแทน":"This email is already registered. Try logging in instead.","อีเมลหรือรหัสผ่านไม่ถูกต้อง":"Incorrect email or password","รหัสเชิญไม่ถูกต้อง":"Invalid invite code","ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่":"Too many attempts. Please wait a moment and retry.","ระบบรับสมาชิกเต็มแล้ว":"Sign-ups are full","เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง":"Can't reach the server. Try again.","กรุณาเข้าสู่ระบบก่อน":"Please log in first","ออกจากระบบ":"Log out","ปิด":"Close","บัญชีผู้ใช้":"Account"});
 var KS=Object.keys(EN).filter(function(k){return k.length>=5}).sort(function(a,b){return b.length-a.length});
 var lang=(function(){try{return localStorage.getItem("lang")||"th"}catch(e){return"th"}})(),last,lastN,vision;
@@ -509,7 +521,7 @@ function auSet(m){auMode=m;var reg=m==="reg";$("#auth").dataset.m=m;
   $("#au-h").textContent=reg?"สมัครเข้าทีม":"เข้าสู่สนาม";
   $("#au-sub").textContent=reg?"สร้างบัญชีใหม่ใช้เวลาไม่ถึงนาที":"วิเคราะห์ฟอร์ม ดูโปรแกรม ก่อนเสียงนกหวีดดัง";
   $("#au-go span").textContent=reg?"สมัครและเข้าสนาม":"เข้าสนาม";
-  $("#au-nw").hidden=!reg;$("#au-iw").hidden=!(reg&&auInv);$("#au-meter").hidden=!reg;
+  $("#au-iw").hidden=!(reg&&auInv);$("#au-meter").hidden=!reg;
   $("#au-pw").autocomplete=reg?"new-password":"current-password";$("#au-err").textContent="";auMeter()}
 function auErr(m){$("#au-err").textContent=m;var c=$("#au-card");c.classList.remove("au-bad");void c.offsetWidth;c.classList.add("au-bad")}
 function auIni(n){return n?Array.from(n)[0].toUpperCase():"?"}
@@ -520,18 +532,20 @@ $("#au-lang").onclick=function(){setLang(lang==="en"?"th":"en")};
 $("#au-eye").onclick=function(){var i=$("#au-pw"),sh=i.type==="password";i.type=sh?"text":"password";this.setAttribute("aria-pressed",sh)};
 $("#au-f").onsubmit=async function(ev){ev.preventDefault();
   var reg=auMode==="reg",em=$("#au-em").value.trim(),pw=$("#au-pw").value,btn=$("#au-go");$("#au-err").textContent="";
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))return auErr("อีเมลไม่ถูกต้อง");
+  if(!em)return auErr("กรุณาใส่ชื่อผู้ใช้");
+  if(reg&&!/^[\p{L}\p{M}\p{N}_.-]{3,20}$/u.test(em.normalize("NFC")))return auErr("ชื่อผู้ใช้ต้องยาว 3-20 ตัว ห้ามเว้นวรรค");
   if(pw.length<8)return auErr("รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร");
   btn.disabled=true;btn.classList.add("au-ld");
+  var slow=setTimeout(function(){$("#au-err").textContent=L("เซิร์ฟเวอร์กำลังตื่น รอสักครู่ (อาจถึง 1 นาที)","Server is waking up, please wait (up to a minute)")},4000);
   try{
-    var r=await fetch("/api/auth/"+(reg?"register":"login"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:em,password:pw,name:$("#au-name").value,invite:$("#au-iv").value})});
+    var r=await fetch("/api/auth/"+(reg?"register":"login"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:em,password:pw,invite:$("#au-iv").value})});
     var j=await r.json().catch(function(){return{}});
     if(!r.ok)throw new Error(j.error||("ผิดพลาด "+r.status));
-    auTk=j.token;auMe=j.user;try{localStorage.setItem("tk",auTk);localStorage.setItem("usr",JSON.stringify(auMe))}catch(e){}
+    $("#au-err").textContent="";auTk=j.token;auMe=j.user;try{localStorage.setItem("tk",auTk);localStorage.setItem("usr",JSON.stringify(auMe))}catch(e){}
     $("#au-pw").value="";auMeter();auUser();hideAuth();var d=auDone;auWait=null;auDone=null;if(d)d();
   }catch(e){auErr(e instanceof TypeError?"เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง":e.message)}
-  btn.disabled=false;btn.classList.remove("au-ld")};
-$("#us").onclick=function(){var m=auMe||{};$("#ud-av").textContent=auIni(m.name);$("#ud-n").textContent=m.name||"";$("#ud-e").textContent=m.email||"";$("#ud").showModal()};
+  clearTimeout(slow);btn.disabled=false;btn.classList.remove("au-ld")};
+$("#us").onclick=function(){var m=auMe||{};$("#ud-av").textContent=auIni(m.name);$("#ud-n").textContent=m.name||"";$("#ud-e").textContent=m.username||m.email||"";$("#ud").showModal()};
 $("#ud-x").onclick=function(){$("#ud").close()};
 $("#ud-out").onclick=function(){try{localStorage.removeItem("tk");localStorage.removeItem("usr")}catch(e){}location.reload()};
 auSet("login");auUser();
@@ -708,7 +722,7 @@ document.addEventListener("click",async function(e){var b=e.target.closest("[dat
   try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast(L("คัดลอกแล้ว","Copied"))}record(L("แชร์: ","Shared: ")+m.home+" vs "+m.away,t)}catch(x){if(x.name!=="AbortError")toast(L("แชร์ไม่ได้","Couldn't share"))}});
 $("#scb").onclick=async function(){var b=this,c=cur;b.disabled=true;$("#sc").innerHTML='<div class="sk"></div>';
   try{var r=await api("/api/scorers?comp="+c);if(c!==cur)return;r.items.forEach(function(x){if(x.crest)CR[x.team]=x.crest});
-    $("#sc").innerHTML=r.items.map(function(x,i){return '<div class="sd row nx"><b>'+(i+1)+'</b>'+badge(x.team)+'<span class="nm">'+esc(x.name)+'<div class="k">'+esc(x.team)+(x.assists!=null?" · "+L("แอสซิสต์ ","Assists ")+x.assists:"")+'</div></span><b>'+x.goals+'</b></div>'}).join("")||'<p class="note">'+L("ยังไม่มีข้อมูล","No data yet")+'</p>';b.hidden=!!r.items.length}
+    $("#sc").innerHTML=r.items.map(function(x,i){return '<div class="sd row nx"><b>'+(i+1)+'</b>'+'<i class="face" data-pn="'+esc(x.name)+'"></i><span class="nm">'+esc(x.name)+'<div class="k">'+esc(x.team)+(x.assists!=null?" · "+L("แอสซิสต์ ","Assists ")+x.assists:"")+'</div></span><b>'+x.goals+'</b></div>'}).join("")||'<p class="note">'+L("ยังไม่มีข้อมูล","No data yet")+'</p>';b.hidden=!!r.items.length}
   catch(x){if(c===cur)$("#sc").innerHTML='<p class="note">'+esc(x.message)+'</p>'}finally{b.disabled=false}};
 var res0=drawRes;drawRes=function(){res0();var d=Object.keys(preds).map(function(k){return preds[k]}).filter(function(x){return x.pts!==undefined}).sort(function(a,b){return new Date(b.date)-new Date(a.date)});
   var hit=d.filter(function(x){return x.pts>0}).length,ex=d.filter(function(x){return x.pts===3}).length,st=0;while(st<d.length&&d[st].pts>0)st++;
@@ -747,14 +761,14 @@ async function loadFan(){var c=cur,el=$("#flist");if(squads[c])return drawFan();
   catch(x){if(c===cur){el.innerHTML='<div class="bn">'+esc(x.message)+'<br><button id="fr">'+L("ลองใหม่","Retry")+'</button></div>';$("#fr").onclick=loadFan}}}
 function drawFan(){if(!squads[cur])return;var t=fan(),total=0,n=0;
   var rows=slots(t.f).reverse().map(function(r){return '<div>'+r.map(function(k){var x=t.p[k],v=0;if(x){v=points(x,k)*(t.c===k?2:1);total+=v;n++}
-    return '<button class="'+(t.c===k&&x?"c":"")+'" data-slot="'+k+'"><b>'+(x?v:"+")+'</b>'+esc(x?x.n:POS[k[0]])+'</button>'}).join("")+'</div>'}).join("");
+    return '<button class="'+(t.c===k&&x?"c":"")+'" data-slot="'+k+'"><b'+(x?' data-pn="'+esc(x.n)+'"':'')+'>'+(x?v:"+")+'</b>'+esc(x?x.n:POS[k[0]])+'</button>'}).join("")+'</div>'}).join("");
   $("#flist").innerHTML='<div class="panel nx"><h2>'+L("แต้มทีม ","Team points ")+total+'</h2><div class="k">'+n+'/11 · '+L("สโมสรละไม่เกิน 3 คน","max 3 per club")+'</div><div class="chips wrap">'+["4-3-3","4-4-2","3-5-2"].map(function(f){return '<button class="'+(f===t.f?"on":"")+'" data-form="'+f+'">'+f+'</button>'}).join("")+'</div><div class="fp">'+rows+'</div><p class="note">'+L("แตะช่องเพื่อเลือกนักเตะ แต้มนับหลังวันที่เลือก: ยิง 5, แอสซิสต์ 3, ทีมชนะ 1, กองหลังและประตูไม่เสียประตู 4, กัปตันคูณ 2 เปลี่ยนคนแล้วแต้มช่องนั้นเริ่มใหม่","Tap a slot to pick. Points count from the day picked: goal 5, assist 3, team win 1, GK/DF clean sheet 4, captain x2. Replacing a player restarts that slot.")+'</p></div>'}
 function pickSlot(k){var t=fan(),x=t.p[k],c=cur,used={},count={};Object.keys(t.p).forEach(function(s){used[t.p[s].id]=1;if(s!==k)count[t.p[s].team]=(count[t.p[s].team]||0)+1});
   var list=[];squads[c].forEach(function(tm){tm.squad.forEach(function(p){if(posOf(p.pos)===+k[0]&&!used[p.id])list.push({id:p.id,n:p.n,team:tm.team})})});
   list.sort(function(a,b){return ((stats[b.id]||{}).goals||0)-((stats[a.id]||{}).goals||0)});
   sheet('<h2>'+L("เลือก ","Pick ")+POS[k[0]]+'</h2>'+(x?'<p class="nx"><b>'+esc(x.n)+'</b></p><div class="acts"><button id="cap">'+L("ตั้งเป็นกัปตัน","Make captain")+'</button><button class="gh" id="rm">'+L("เอาออก","Remove")+'</button></div>':'')+'<input id="fq" placeholder="'+L("ค้นชื่อหรือทีม","Search name or club")+'"><div id="pl" class="nx"></div>');
   var draw=function(){var q=$("#fq").value.toLowerCase(),a=list.filter(function(p){return (p.n+" "+p.team).toLowerCase().indexOf(q)>-1}).slice(0,30);
-    $("#pl").innerHTML=a.map(function(p){return '<button class="pick" data-id="'+p.id+'">'+esc(p.n)+' <span class="k">'+esc(p.team)+' · '+((stats[p.id]||{}).goals||0)+' '+L("ประตู","goals")+'</span></button>'}).join("")||'<p class="note">'+L("ไม่พบนักเตะ","No players found")+'</p>'};
+    $("#pl").innerHTML=a.map(function(p){return '<button class="pick" data-id="'+p.id+'"><i class="face" data-pn="'+esc(p.n)+'"></i>'+esc(p.n)+' <span class="k">'+esc(p.team)+' · '+((stats[p.id]||{}).goals||0)+' '+L("ประตู","goals")+'</span></button>'}).join("")||'<p class="note">'+L("ไม่พบนักเตะ","No players found")+'</p>'};
   $("#fq").oninput=draw;draw();
   var done=function(){saveFan(t);$("#td").close();drawFan()};
   $("#pl").onclick=function(e){var b=e.target.closest("[data-id]");if(!b)return;var p=list.filter(function(p){return String(p.id)===b.dataset.id})[0];if(count[p.team]>=3)return void($("#fq").placeholder=L("สโมสรนี้ครบ 3 คนแล้ว","3 players from this club already"),$("#fq").value="",draw());
@@ -928,6 +942,36 @@ addEventListener("hashchange",route);route();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");
 paint(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));setLang(lang);
 load();loadNews();
+</script>
+<style>
+[data-pn]{background-size:cover;background-position:50% 20%;background-repeat:no-repeat}
+i.face{flex:none;display:inline-block;width:34px;height:34px;border-radius:50%;background-color:var(--sf2);vertical-align:middle;margin-right:8px}
+.fp button b.ph{align-content:end;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;width:48px;height:48px}
+</style>
+<script>
+/* รูปนักเตะจาก Wikipedia (เฉพาะรูปลิขสิทธิ์เสรี) หาไม่เจอจะแสดงแบบเดิม */
+(function(){
+  var cache={},wait={},queue=[],run=0;
+  try{cache=JSON.parse(localStorage.getItem("mi_face"))||{}}catch(e){}
+  var plain=function(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()};
+  function paint(el,u){if(u&&el.isConnected){el.style.backgroundImage='url("'+u.replace(/"/g,"%22")+'")';el.classList.add("ph")}}
+  function next(){
+    if(run>=2||!queue.length)return;var n=queue.shift();run++;
+    fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=3&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=120&pilicense=free&gsrsearch="+encodeURIComponent(n+" footballer"))
+    .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+      var w=plain(n).split(/\s+/),pages=Object.values((j.query&&j.query.pages)||{}).sort(function(a,b){return a.index-b.index});
+      var hit=pages.filter(function(p){var t=plain(p.title);return /football|soccer/i.test(p.description||"")&&t.indexOf(w[0])>-1&&t.indexOf(w[w.length-1])>-1})[0];
+      cache[n]=(hit&&hit.thumbnail&&hit.thumbnail.source)||"";
+      try{localStorage.setItem("mi_face",JSON.stringify(cache))}catch(e){}
+      (wait[n]||[]).forEach(function(el){paint(el,cache[n])});
+    }).catch(function(){}).then(function(){delete wait[n];run--;next()});
+    next();
+  }
+  function load(el){var n=el.dataset.pn;if(cache[n]!==undefined)return paint(el,cache[n]);
+    if(wait[n])return void wait[n].push(el);wait[n]=[el];queue.push(n);next()}
+  var io=new IntersectionObserver(function(a){a.forEach(function(x){if(x.isIntersecting){io.unobserve(x.target);load(x.target)}})});
+  new MutationObserver(function(){document.querySelectorAll("[data-pn]:not([data-seen])").forEach(function(el){el.setAttribute("data-seen","");io.observe(el)})}).observe(document.body,{childList:true,subtree:true});
+})();
 </script>
 </body>
 </html>
