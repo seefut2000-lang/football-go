@@ -1,0 +1,116 @@
+name: Build APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create Android source
+        run: |
+          mkdir -p apk/src apk/res/drawable apk/obj apk/out
+          cp public/icon-192.png apk/res/drawable/icon.png
+          cat > apk/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.mi" android:versionCode="1" android:versionName="1.0">
+          <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
+          <uses-permission android:name="android.permission.INTERNET"/>
+          <application android:label="Match Insight" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar">
+          <activity android:name=".Main" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
+          <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+          </activity></application></manifest>
+          EOF
+          cat > apk/src/Main.java <<'EOF'
+          package app.mi;
+          import android.app.*;
+          import android.os.Bundle;
+          import android.content.*;
+          import android.net.Uri;
+          import android.webkit.*;
+          import android.widget.EditText;
+
+          public class Main extends Activity {
+            WebView web; ValueCallback<Uri[]> pick; SharedPreferences sp; AlertDialog dlg;
+            public void onCreate(Bundle b) {
+              super.onCreate(b);
+              sp = getPreferences(0);
+              web = new WebView(this); setContentView(web);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              web.setWebViewClient(new WebViewClient() {
+                public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                  String host = Uri.parse(sp.getString("url", "")).getHost();
+                  if (host != null && host.equals(r.getUrl().getHost())) return false;
+                  try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) {}
+                  return true;
+                }
+                public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                  if (r.isForMainFrame()) ask();
+                }
+                public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse s) {
+                  if (r.isForMainFrame()) ask();
+                }
+              });
+              web.setWebChromeClient(new WebChromeClient() {
+                public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                  if (pick != null) pick.onReceiveValue(null);
+                  pick = cb;
+                  Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                  try { startActivityForResult(i, 1); } catch (Exception e) { pick = null; return false; }
+                  return true;
+                }
+              });
+              String u = sp.getString("url", "");
+              if (u.isEmpty()) ask(); else web.loadUrl(u);
+            }
+            void ask() {
+              if (isFinishing() || (dlg != null && dlg.isShowing())) return;
+              final EditText t = new EditText(this);
+              t.setSingleLine(); t.setHint("https://xxx.onrender.com"); t.setText(sp.getString("url", ""));
+              dlg = new AlertDialog.Builder(this).setTitle("ใส่ลิงก์เซิร์ฟเวอร์")
+                .setMessage("ถ้าเซิร์ฟเวอร์กำลังตื่น ให้รอสักครู่แล้วกดตกลงอีกครั้ง").setView(t).setCancelable(false)
+                .setPositiveButton("ตกลง", new DialogInterface.OnClickListener() {
+                  public void onClick(DialogInterface d, int w) {
+                    String u = t.getText().toString().trim().replaceFirst("^https?://", "");
+                    if (u.isEmpty()) { web.post(new Runnable() { public void run() { ask(); } }); return; }
+                    u = "https://" + u;
+                    sp.edit().putString("url", u).apply(); web.loadUrl(u);
+                  }
+                }).show();
+            }
+            protected void onActivityResult(int q, int res, Intent d) {
+              if (q != 1 || pick == null) return;
+              Uri[] out = null;
+              if (res == RESULT_OK && d != null) {
+                ClipData c = d.getClipData();
+                if (c != null) { out = new Uri[c.getItemCount()]; for (int i = 0; i < out.length; i++) out[i] = c.getItemAt(i).getUri(); }
+                else if (d.getData() != null) out = new Uri[]{d.getData()};
+              }
+              pick.onReceiveValue(out); pick = null;
+            }
+            public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+          }
+          EOF
+      - name: Build and sign
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          cd apk
+          javac -encoding utf-8 --release 8 -cp "$JAR" -d obj src/Main.java
+          "$BT/d8" --lib "$JAR" --min-api 24 --output out $(find obj -name '*.class')
+          "$BT/aapt" package -f -M AndroidManifest.xml -S res -I "$JAR" -F out/u.apk
+          (cd out && "$BT/aapt" add u.apk classes.dex)
+          "$BT/zipalign" -f 4 out/u.apk out/a.apk
+          # ถ้าตั้ง secret KEYSTORE_B64 + KEYSTORE_PASS (alias k) จะเซ็นด้วยกุญแจเดิมทุกครั้ง ติดตั้งทับเวอร์ชันเก่าได้
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > k.jks; PASS="$KS_PASS"; else PASS=temp123456; keytool -genkeypair -keystore k.jks -storepass "$PASS" -keypass "$PASS" -alias k -keyalg RSA -keysize 2048 -validity 10000 -dname CN=MatchInsight; fi
+          "$BT/apksigner" sign --ks k.jks --ks-pass "pass:$PASS" --out ../MatchInsight.apk out/a.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MatchInsight-apk
+          path: MatchInsight.apk
