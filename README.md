@@ -14,7 +14,7 @@
 1. สร้างบัญชี GitHub แล้วอัปโหลดโฟลเดอร์นี้เป็น repository (ไฟล์ `.env` ถูกกันไว้ใน `.gitignore` แล้ว อย่าอัปโหลดเอง)
 2. สมัคร render.com แล้วกด New > Web Service เลือก repository นั้น
 3. ตั้ง Build Command: `npm install` และ Start Command: `node server.js`
-4. ที่หัวข้อ Environment ใส่ `FOOTBALL_DATA_TOKEN` และ `ACCESS_CODE` (รหัสที่คุณตั้งเอง) ถ้าอยากให้อ่านรูปได้ใส่ `ANTHROPIC_API_KEY` ด้วย
+4. ที่หัวข้อ Environment ใส่ `FOOTBALL_DATA_TOKEN` และ `ACCESS_CODE` (รหัสที่คุณตั้งเอง) ถ้าอยากให้อ่านรูปได้ใส่ `ANTHROPIC_API_KEY` หรือ `GEMINI_API_KEY` ด้วย และแนะนำให้ตั้ง `SESSION_SECRET` (ข้อความสุ่มยาวๆ) เพื่อให้ผู้ใช้ไม่ต้องล็อกอินใหม่เมื่อเซิร์ฟเวอร์รีสตาร์ต
 5. รอ deploy เสร็จ จะได้ลิงก์ https://ชื่อ.onrender.com
 6. เปิดลิงก์ด้วย Chrome บน Android > เมนูสามจุด > "ติดตั้งแอป" (หรือ "เพิ่มลงในหน้าจอหลัก")
 

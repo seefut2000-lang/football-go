@@ -19,7 +19,8 @@ module.exports=(server,userOf)=>{
           code=String(m.join);side=1;j[1]={s,name:user.name};
           j.forEach((p,i)=>send(p.s,{start:i,names:[j[0].name,j[1].name]}));
         }else{if(rooms.size>100)return s.destroy();do code=String(1000+crypto.randomInt(9000));while(rooms.has(code));rooms.set(code,[{s,name:user.name}]);send(s,{code})}
-      }else if(r&&r[1-side])send(r[1-side].s,m);
+      }else if(m.ping)return;
+      else if(r&&r[1-side])send(r[1-side].s,m);
     }
     s.on('data',d=>{
       buf=Buffer.concat([buf,d]);

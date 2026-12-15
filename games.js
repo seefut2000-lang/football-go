@@ -93,7 +93,7 @@ module.exports=(err,getPool)=>{
     for(const [c,r] of rooms)if(Date.now()-r.seen>36e5)rooms.delete(c);
     let r;
     if(q.op==='create'){
-      if(!MAX[q.type])throw err('ไม่รู้จักเกมนี้',400);
+      if(!Object.hasOwn(MAX,q.type))throw err('ไม่รู้จักเกมนี้',400);
       if(rooms.size>200)throw err('ห้องเต็ม ลองใหม่ภายหลัง',503);
       let code;do code=String(1000+Math.random()*9000|0);while(rooms.has(code));
       r={code,type:q.type,host:me,phase:'lobby',players:[{id:me,name,score:0,team:[]}],seen:Date.now()};rooms.set(code,r);
