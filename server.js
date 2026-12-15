@@ -116,7 +116,7 @@ async function readOdds(images){
       const t=await ask(m[1],m[2]), a=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
       if(!Array.isArray(a)) throw new Error('not a list');
       out.push(...a);
-    }catch(e){failed++; why=e.code?e.message:'AI ตอบกลับมาไม่ครบหรือผิดรูปแบบ'; console.error('read-odds:',e.message)}
+    }catch(e){failed++; why=e.status?e.message:'AI ตอบกลับมาไม่ครบหรือผิดรูปแบบ'; console.error('read-odds:',e.message)}
   }
   if(images.length&&failed===images.length) throw err('อ่านรูปไม่สำเร็จ: '+why+' ลองใหม่ หรือครอปรูปให้เล็กลง',502);
   return {matches:out,failed};
@@ -180,37 +180,17 @@ function addMember(r,nick){
   if(Object.values(r.members).some(m=>m.nick.toLowerCase()===nick.toLowerCase())) throw err('มีคนใช้ชื่อเล่นนี้ในห้องแล้ว',409);
   const m={uid:rid(4),nick,teams:{}}, mid=rid(12); r.members[mid]=m; return {mid,uid:m.uid};
 }
-const PBASE=[5,5.5,6.5,7];
-// ราคานักเตะคำนวณที่เซิร์ฟเวอร์ด้วยสูตรเดียวกับหน้าแอป (พื้นฐานตามตำแหน่ง + ฟอร์มสโมสร + ยิง/แอสซิสต์)
-async function priceBook(comp){
-  try{
-    const [lg,sc]=await Promise.all([league(comp),fd(`/competitions/${comp}/scorers?limit=500`)]);
-    const form=new Map(lg.table.map(t=>[t.team,t.form])),st=new Map((sc.scorers||[]).map(x=>[x.player.id,x]));
-    const pts=f=>f.split('').reduce((a,c)=>a+(c==='W'?3:c==='D'?1:0),0);
-    return (id,team,pos)=>{const f=form.get(team),s=st.get(id)||{},g=s.goals||0,a=s.assists||0;
-      return Math.round((PBASE[pos]+(f?pts(f)/5:1)+Math.min(6,(g+a*.6)/Math.max(5,s.playedMatches||0)*7)+Math.min(2,g*.1))*2)/2};
-  }catch(e){console.error('priceBook '+comp+':',e.message);return null}
-}
 // ตรวจทีมที่ส่งมา และให้เซิร์ฟเวอร์เป็นคนตีเวลา "เลือกเมื่อไหร่" เอง (คนเดิมในช่องเดิมใช้เวลาเดิม) กันโกงย้อนเวลา
-// ราคา: ช่องเดิมใช้ราคาเดิมที่ล็อกไว้; ช่องใหม่ใช้ราคาที่เซิร์ฟเวอร์คำนวณ (ยอมให้ราคาจากหน้าแอปคลาดเคลื่อนได้ไม่เกิน 1.5M)
-async function cleanTeam(comp,t,old){
-  t=t||{}; const f=FORMS.includes(t.f)?t.f:'4-3-3', counts=[1,...f.split('-').map(Number)], p={}, club={}, ids=new Set();
-  let book,loaded=false;
-  for(let pos=0;pos<counts.length;pos++)for(let i=0;i<counts[pos];i++){
+function cleanTeam(t,old){
+  t=t||{}; const f=FORMS.includes(t.f)?t.f:'4-3-3', counts=[1,...f.split('-').map(Number)], p={}, club={};
+  counts.forEach((c,pos)=>{for(let i=0;i<c;i++){
     const k=pos+'_'+i,x=t.p&&t.p[k]; if(!x) continue;
     const id=Math.floor(+x.id),n=clean(x.n,40),team=clean(x.team,40); if(!(id>0)||!n||!team) continue;
-    if(ids.has(id)) throw err('เลือกนักเตะคนเดิมซ้ำไม่ได้',400); ids.add(id);
     if((club[team]=(club[team]||0)+1)>3) throw err('สโมสรละไม่เกิน 3 คน',400);
-    const o=old&&old.p&&old.p[k],same=!!(o&&o.id===id);
-    let pr=same&&o.pr;
-    if(!pr){
-      if(!loaded){book=await priceBook(comp);loaded=true}
-      const cp=Math.min(20,Math.max(0,+x.pr||0));
-      if(book){const sp=book(id,team,pos);pr=Math.abs(cp-sp)<=1.5?cp:sp}
-      else pr=Math.max(cp,PBASE[pos]);
-    }
-    p[k]={id,n,team,g:Math.max(0,Math.min(999,Math.floor(+x.g)||0)),a:Math.max(0,Math.min(999,Math.floor(+x.a)||0)),at:same?o.at:Date.now(),pr};
-  }
+    const o=old&&old.p&&old.p[k];
+    p[k]={id,n,team,g:Math.max(0,Math.min(999,Math.floor(+x.g)||0)),a:Math.max(0,Math.min(999,Math.floor(+x.a)||0)),at:(o&&o.id===id)?o.at:Date.now()};
+    const pr=(o&&o.id===id&&o.pr)||Math.min(20,Math.max(0,+x.pr||0)); if(pr) p[k].pr=pr;
+  }});
   if(Object.values(p).reduce((s,x)=>s+(x.pr||0),0)>100) throw err('เกินงบ 100M',400);
   return {f,p,c:p[t.c]?t.c:''};
 }
@@ -253,9 +233,7 @@ const hits=new Map();
 setInterval(()=>{const n=Date.now();for(const [k,v] of hits) if(n>v.t+v.w) hits.delete(k)},6e5).unref();
 const over=(k,max)=>{const h=hits.get(k);return !!h&&Date.now()<h.t+h.w&&h.c>=max};
 const bump=(k,w)=>{const h=hits.get(k),n=Date.now();if(h&&n<h.t+h.w)h.c++;else hits.set(k,{t:n,w,c:1})};
-const clientIp=req=>{const x=String(req.headers['x-forwarded-for']||'').split(',').map(s=>s.trim()).filter(Boolean);return x[x.length-1]||req.socket.remoteAddress||'?'};
-const aiLimit=au=>{if(over('ai:'+au.id,20)) throw err(TOO_MANY,429); bump('ai:'+au.id,6e5)};
-const parseJson=b=>{try{return JSON.parse(b||'{}')}catch{throw err('ข้อมูลไม่ถูกต้อง',400)}};
+const clientIp=req=>String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress||'?';
 const TOO_MANY='ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่';
 
 // คลังนักเตะสำหรับเกมดราฟต์ (พรีเมียร์ลีก)
@@ -267,7 +245,19 @@ async function draftPool(){
     return {id:p.id,n:p.name,team:tm.shortName||tm.name,pos,price:Math.round(12+Math.min(20,(g+a*.6)/Math.max(5,x.playedMatches||0)*20+g*.3))}}));
   return ['GK','DF','MF','FW'].flatMap(k=>{const l=all.filter(p=>p.pos===k).sort((a,b)=>b.price-a.price);return [...l.slice(0,30),...l.slice(30).slice(-8)]});
 }
-const game=require('./games')(err,draftPool);
+// คลังนักเตะสำหรับเกมฟุตดอล (5 ลีกใหญ่ แคช 6 ชม.) ใช้ 10 คำขอ/ครั้งแรก ไม่เกินโควตา 10 ต่อนาทีถ้าไม่มีคนเรียกอย่างอื่นพร้อมกัน
+const FOOT_LG={PL:'พรีเมียร์ลีก',PD:'ลาลีกา',BL1:'บุนเดสลีกา',SA:'เซเรีย อา',FL1:'ลีกเอิง'};
+async function footPool(){
+  const ks=Object.keys(FOOT_LG),T=await Promise.allSettled(ks.map(k=>fd(`/competitions/${k}/teams`,21600000))),top=new Set();
+  for(const k of ks){try{((await fd(`/competitions/${k}/scorers?limit=40`,21600000)).scorers||[]).forEach(x=>top.add(x.player.id))}catch{}}
+  const now=Date.now(),out=[];
+  T.forEach((r,i)=>{if(r.status!=='fulfilled')return;for(const tm of r.value.teams||[])for(const p of tm.squad||[]){
+    if(!p.dateOfBirth||!p.nationality)continue; const ps=p.position||'';
+    out.push({id:p.id,n:p.name,team:tm.shortName||tm.name,lg:FOOT_LG[ks[i]],nat:p.nationality,pos:/keeper/i.test(ps)?'GK':/midfield/i.test(ps)?'MF':/back|defen/i.test(ps)?'DF':'FW',age:Math.floor((now-Date.parse(p.dateOfBirth))/31557600000),top:top.has(p.id)})}});
+  if(!out.length){const bad=T.find(r=>r.status==='rejected');throw bad?bad.reason:err('โหลดข้อมูลนักเตะไม่สำเร็จ ลองใหม่อีกครั้ง',503)}
+  return out;
+}
+const game=require('./games')(err,draftPool,footPool);
 
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer(async(req,res)=>{
@@ -314,15 +304,13 @@ const server=http.createServer(async(req,res)=>{
         return send(200,{items:(d.scorers||[]).map(x=>({id:x.player.id,name:x.player.name,team:x.team.shortName||x.team.name,crest:x.team.crest,goals:x.goals||0,assists:x.assists,played:x.playedMatches}))});}
       if(u.pathname==='/api/read-odds'&&req.method==='POST'){
         if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า ANTHROPIC_API_KEY (ต้องใช้เมื่ออยากให้แอปอ่านรูปเอง)'});
-        aiLimit(au);
         let b=''; for await(const c of req){b+=c; if(b.length>25e6) return send(413,{error:'ไฟล์ใหญ่เกินไป'});}
-        return send(200,await readOdds(parseJson(b).images||[]));
+        return send(200,await readOdds(JSON.parse(b).images||[]));
       }
       if(u.pathname==='/api/picks'&&req.method==='POST'){
         if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY สำหรับผู้ช่วย AI'});
-        aiLimit(au);
         let b=''; for await(const c of req){b+=c; if(b.length>2e6) return send(413,{error:'ข้อความยาวเกินไป'});}
-        const q=parseJson(b), ms=(q.matches||[]).slice(0,40), n=Math.max(1,Math.min(+q.count||5,12)), en=q.lang==='en';
+        const q=JSON.parse(b), ms=(q.matches||[]).slice(0,40), n=Math.max(1,Math.min(+q.count||5,12)), en=q.lang==='en';
         const st=await statsFor(ms);
         const warn=(st.missing.length?(en?'⚠ Stats could not be loaded for: ':'⚠ ดึงสถิติไม่ได้: ')+st.missing.join(', ')+(en?' (quota may be exceeded, retry in 1 minute)':' (อาจเกินโควตา รอ 1 นาทีแล้วลองใหม่)')+'\n':'')+(st.unknown.length?(en?'⚠ No stats for these leagues: ':'⚠ แอพไม่มีสถิติของลีก: ')+st.unknown.join(', ')+'\n':'');
         const data=ms.map((m,i)=>(i+1)+'. ['+(m.league||'?')+'] '+m.home+' vs '+m.away+' | AH: '+JSON.stringify(m.ah||null)+' | O/U: '+JSON.stringify(m.ou||null)+' | 1X2: '+JSON.stringify(m.x12||null)).join('\n');
@@ -334,9 +322,8 @@ const server=http.createServer(async(req,res)=>{
       }
       if(u.pathname==='/api/ai'&&req.method==='POST'){
         if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY สำหรับผู้ช่วย AI'});
-        aiLimit(au);
         let b=''; for await(const c of req){b+=c; if(b.length>2e5) return send(413,{error:'ข้อความยาวเกินไป'});}
-        const q=parseJson(b), en=q.lang==='en';
+        const q=JSON.parse(b), en=q.lang==='en';
         const msgs=(q.messages||[]).slice(-10).map(m=>({role:m.role==='assistant'?'assistant':'user',text:String(m.text||'').slice(0,3000)}));
         const sys='You are the football statistics analyst inside the Match Insight app. Use ONLY the app data below (each team\'s recent form as W/D/L and average goals for/against over its last 5 league matches) plus general football knowledge. Say clearly when data is missing; never invent injuries, line-ups, odds or results. Give concise, well-structured analysis (short paragraphs or bullet points). You may discuss relative strength and likelihoods in plain terms, but never guarantee outcomes and never tell the user to place bets. '+(en?'Reply in English.':'ตอบเป็นภาษาไทย กระชับ เข้าใจง่าย')+'\n\nApp data:\n'+String(q.context||'').slice(0,8000);
         return send(200,{text:await llm(sys,msgs)});
@@ -361,7 +348,7 @@ const server=http.createServer(async(req,res)=>{
       if(u.pathname==='/api/room/team'&&req.method==='POST'){
         const q=await readJson(req), r=getRoom(q.code), m=r.members[String(q.mid||'')];
         if(!m) throw err('คุณไม่ได้อยู่ในห้องนี้แล้ว',403);
-        m.teams[r.comp]=await cleanTeam(r.comp,q.team,m.teams[r.comp]); persist(); return send(200,{ok:true});
+        m.teams[r.comp]=cleanTeam(q.team,m.teams[r.comp]); persist(); return send(200,{ok:true});
       }
       if(u.pathname==='/api/room/leave'&&req.method==='POST'){
         const q=await readJson(req), code=String(q.code||'').toUpperCase().replace(/[^A-Z0-9]/g,''), r=rooms[code];
@@ -429,15 +416,9 @@ require('./ball')(server,t=>authUser({headers:{authorization:'Bearer '+t}}));
 (async()=>{
   if(SB){
     // โหลดไม่สำเร็จ = ไม่เปิดเซิร์ฟเวอร์ กันข้อมูลว่างไปเขียนทับของจริง
-    let sbSecret=null;
     for(const row of await (await sbFetch('?select=key,value')).json()){
-      if(row.key==='secret') sbSecret=row.value;
       if(row.key==='rooms') rooms=row.value;
       if(row.key==='users'){users=row.value;byName.clear();Object.values(users).forEach(u=>byName.set(normUser(u.username||u.email),u.id))}
-    }
-    if(!process.env.SESSION_SECRET){
-      if(typeof sbSecret==='string'&&sbSecret.length>=32) SECRET=sbSecret;
-      else await sbFetch('?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({key:'secret',value:SECRET})});
     }
   }
   server.listen(PORT,()=>console.log('Match Insight พร้อมแล้วที่ http://localhost:'+PORT+(SB?' (Supabase)':' (เก็บเป็นไฟล์)')));
