@@ -189,7 +189,9 @@ function cleanTeam(t,old){
     if((club[team]=(club[team]||0)+1)>3) throw err('สโมสรละไม่เกิน 3 คน',400);
     const o=old&&old.p&&old.p[k];
     p[k]={id,n,team,g:Math.max(0,Math.min(999,Math.floor(+x.g)||0)),a:Math.max(0,Math.min(999,Math.floor(+x.a)||0)),at:(o&&o.id===id)?o.at:Date.now()};
+    const pr=(o&&o.id===id&&o.pr)||Math.min(20,Math.max(0,+x.pr||0)); if(pr) p[k].pr=pr;
   }});
+  if(Object.values(p).reduce((s,x)=>s+(x.pr||0),0)>100) throw err('เกินงบ 100M',400);
   return {f,p,c:p[t.c]?t.c:''};
 }
 async function readJson(req,max=2e4){let b='';for await(const c of req){b+=c;if(b.length>max) throw err('ข้อมูลใหญ่เกินไป',413)}try{return JSON.parse(b||'{}')}catch{throw err('ข้อมูลไม่ถูกต้อง',400)}}
@@ -336,6 +338,18 @@ const server=http.createServer(async(req,res)=>{
         for(const c of codes.slice(0,4)){try{const f=await finished(c);by[c].forEach(id=>{if(f[id])results[id]=f[id]})}catch(e){failed.push(c);console.error('grade '+c+':',e.message)}}
         return send(200,{results,failed:failed.concat(codes.slice(4))});
       }
+      if(u.pathname==='/api/room/chat'){
+        const post=req.method==='POST', q=post?await readJson(req):{code:u.searchParams.get('code'),mid:u.searchParams.get('mid')};
+        const r=getRoom(q.code), m=r.members[String(q.mid||'')];
+        if(!m) throw err('คุณไม่ได้อยู่ในห้องนี้แล้ว',403);
+        r.chat=r.chat||[];
+        if(post){
+          const text=clean(q.text,200); if(!text) throw err('พิมพ์ข้อความก่อน',400);
+          if(over('chat:'+au.id,8)) throw err(TOO_MANY,429); bump('chat:'+au.id,10000);
+          r.chat=[...r.chat,{uid:m.uid,nick:m.nick,text,at:Date.now()}].slice(-50); persist();
+        }
+        return send(200,{items:r.chat});
+      }
       if(u.pathname==='/api/room/predict'&&req.method==='POST'){
         const q=await readJson(req), r=getRoom(q.code), m=r.members[String(q.mid||'')];
         if(!m) throw err('คุณไม่ได้อยู่ในห้องนี้แล้ว',403);
@@ -355,10 +369,10 @@ const server=http.createServer(async(req,res)=>{
         try{fin=await finished(r.comp)}catch(e){warn=e.message}
         const now=Date.now(),weeks=new Set();
         const members=Object.values(r.members).map(m=>{
-          const o={id:m.uid,nick:m.nick,tot:0,exact:0,hit:0,n:0,pending:0,wk:{},list:[]};
+          const o={id:m.uid,nick:m.nick,tot:0,exact:0,hit:0,n:0,pending:0,wk:{},list:[],done:{}};
           Object.values(m.preds||{}).forEach(p=>{
             const res=fin[p.fid],started=new Date(p.date)<=now;
-            if(res){const pts=predPts(p.h,p.a,res.hs,res.as);o.n++;o.tot+=pts;if(pts===3)o.exact++;if(pts>0)o.hit++;const w=p.md||res.md;if(w){o.wk[w]=(o.wk[w]||0)+pts;weeks.add(w)}
+            if(res){const pts=predPts(p.h,p.a,res.hs,res.as);o.done[p.fid]=pts;o.n++;o.tot+=pts;if(pts===3)o.exact++;if(pts>0)o.hit++;const w=p.md||res.md;if(w){o.wk[w]=(o.wk[w]||0)+pts;weeks.add(w)}
               o.list.push({home:p.home,away:p.away,date:p.date,h:p.h,a:p.a,res:res.hs+'-'+res.as,pts})}
             else if(started) o.list.push({home:p.home,away:p.away,date:p.date,h:p.h,a:p.a,res:null,pts:null});
             else o.pending++;
