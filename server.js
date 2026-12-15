@@ -253,9 +253,22 @@ async function footPool(){
   const now=Date.now(),out=[];
   T.forEach((r,i)=>{if(r.status!=='fulfilled')return;for(const tm of r.value.teams||[])for(const p of tm.squad||[]){
     if(!p.dateOfBirth||!p.nationality)continue; const ps=p.position||'';
-    out.push({id:p.id,n:p.name,team:tm.shortName||tm.name,lg:FOOT_LG[ks[i]],nat:p.nationality,pos:/keeper/i.test(ps)?'GK':/midfield/i.test(ps)?'MF':/back|defen/i.test(ps)?'DF':'FW',age:Math.floor((now-Date.parse(p.dateOfBirth))/31557600000),top:top.has(p.id)})}});
+    out.push({id:p.id,n:p.name,team:tm.shortName||tm.name,lg:FOOT_LG[ks[i]],nat:p.nationality,pos:/keeper/i.test(ps)?'GK':/midfield/i.test(ps)?'MF':/back|defen/i.test(ps)?'DF':'FW',age:Math.floor((now-Date.parse(p.dateOfBirth))/31557600000),top:top.has(p.id),cr:tm.crest})}});
   if(!out.length){const bad=T.find(r=>r.status==='rejected');throw bad?bad.reason:err('โหลดข้อมูลนักเตะไม่สำเร็จ ลองใหม่อีกครั้ง',503)}
   return out;
+}
+// รูปหน้านักเตะจาก Wikipedia (แคช 1 วัน) ถ้าไม่เจอคืน null แล้วหน้าเว็บจะใช้ตัวการ์ตูนแทน
+const PH=new Map();
+async function photoOf(n){
+  n=String(n||'').trim().slice(0,60);if(n.length<3)return null;
+  const hit=PH.get(n);if(hit&&Date.now()-hit.t<864e5)return hit.v;
+  let v=null;
+  try{
+    const r=await fetch('https://en.wikipedia.org/w/rest.php/v1/search/page?limit=1&q='+encodeURIComponent(n+' footballer'),{headers:{'User-Agent':'FootballGo/1.0 (football quiz game)'},signal:AbortSignal.timeout(6000)});
+    const pg=r.ok?((await r.json()).pages||[])[0]:null;
+    if(pg&&pg.thumbnail&&pg.thumbnail.url&&/footballer|soccer|goalkeeper|midfielder|defender|forward|winger|striker/i.test(pg.description||''))v=pg.thumbnail.url.replace(/^\/\//,'https://').replace(/\/\d+px-/,'/330px-');
+  }catch{}
+  if(PH.size>3000)PH.clear();PH.set(n,{t:Date.now(),v});return v;
 }
 const game=require('./games')(err,draftPool,footPool);
 
@@ -296,6 +309,7 @@ const server=http.createServer(async(req,res)=>{
       const au=authUser(req); if(!au) return send(401,{error:'กรุณาเข้าสู่ระบบก่อน'});
       if(u.pathname==='/api/game'&&req.method==='POST') return send(200,await game(au,await readJson(req)));
       if(u.pathname==='/api/status') return send(200,{football:!!FD,vision:!!(AK||GK)});
+      if(u.pathname==='/api/photo') return send(200,{img:await photoOf(u.searchParams.get('n'))});
       if(u.pathname==='/api/news') return send(200,{items:await news()});
       if(u.pathname==='/api/matches'){const code=(u.searchParams.get('comp')||'PL').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); return send(200,await league(code));}
       if(u.pathname==='/api/squads'){const code=(u.searchParams.get('comp')||'PL').replace(/[^A-Za-z0-9]/g,'').toUpperCase(); const d=await fd(`/competitions/${code}/teams`,21600000);
