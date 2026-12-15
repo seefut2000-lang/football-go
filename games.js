@@ -20,6 +20,10 @@ salah,ซาลาห์|ถนัดเท้าซ้าย|เคยเล่
 modric,โมดริช|เป็นกองกลางตัวเล็ก|เคยเล่นให้สเปอร์ส|ได้บัลลงดอร์ปี 2018|กัปตันทีมชาติโครเอเชีย
 son,ซน,ซอน|เป็นนักเตะเอเชีย|แจ้งเกิดในเยอรมนี|ได้รางวัลปุสกัสปี 2020|กัปตันทีมชาติเกาหลีใต้
 zidane,ซีดาน|เกิดที่เมืองมาร์กเซย|เคยเล่นให้ยูเวนตุส|ยิงสองประตูในนัดชิงบอลโลก 1998|โดนใบแดงในนัดชิงปี 2006`.split('\n').map(l=>l.split('|'));
+const TH={'messi':'เมสซี่','ronaldo':'โรนัลโด้','mbappe':'เอ็มบัปเป้','haaland':'ฮาลันด์','salah':'ซาลาห์','modric':'โมดริช','son':'ซน','kane':'เคน','saka':'ซาก้า','foden':'โฟเดน','bellingham':'เบลลิงแฮม','rice':'ไรซ์','ødegaard':'เออเดการ์ด','odegaard':'เออเดการ์ด','rashford':'แรชฟอร์ด','fernandes':'บรูโน่ แฟร์นันด์ส','bruyne':'เดอ บรอยน์','casemiro':'คาเซมิโร','vinicius':'วินิซิอุส','rodrygo':'โรดรีโก','benzema':'เบนเซม่า','lewandowski':'เลวานดอฟสกี้','griezmann':'กรีซมันน์','pedri':'เปดรี','gavi':'กาบี','yamal':'ยามาล','courtois':'กูร์ตัวส์','alisson':'อลิสสัน','ederson':'เอแดร์สัน','neuer':'นอยเออร์','kimmich':'คิมมิช','musiala':'มูเซียลา','wirtz':'เวียร์ตซ์','kroos':'โครส','osimhen':'โอซิมเฮน','lautaro':'เลาตาโร','dybala':'ดีบาล่า','leao':'เลเอา','vlahovic':'วลาโฮวิช','chiesa':'คีเอซ่า','barella':'บาเรลล่า','donnarumma':'ดอนนารุมม่า','dembele':'เดมเบเล่','hakimi':'ฮาคิมี','allister':'แมค อัลลิสเตอร์','gakpo':'กั๊กโป','nunez':'นูเญซ','diaz':'ดิอาซ','jota':'โชต้า','dijk':'ฟาน ไดจ์ค','arnold':'อเล็กซานเดอร์ อาร์โนลด์','saliba':'ซาลิบา','gabriel':'กาเบรียล','havertz':'ฮาแวร์ตซ์','martinelli':'มาร์ติเนลลี่','trossard':'ทรอสซาร์ด','palmer':'พาล์มเมอร์','jackson':'แจ็คสัน','caicedo':'ไกเซโด้','maguire':'แมกไกวร์','garnacho':'การ์นาโช่','højlund':'ฮอยลุนด์','hojlund':'ฮอยลุนด์','onana':'โอนาน่า','watkins':'วัตกินส์','bowen':'โบเวน','isak':'อิซัค','gordon':'กอร์ดอน','toney':'โทนี่','kvaratskhelia':'ควาราตสเคเลีย','lukaku':'ลูกากู','immobile':'อิมโมบิเล่','sterling':'สเตอร์ลิง','grealish':'กรีลิช','walker':'วอล์คเกอร์','stones':'สโตนส์','dias':'ดิอาช','rodri':'โรดรี','akanji':'อากันจี','gundogan':'กึนโดอัน','silva':'ซิลวา','mahrez':'มาห์เรซ','neymar':'เนย์มาร์','suarez':'ซัวเรซ','oblak':'โอบลัค','carvajal':'การ์บาฆาล','rudiger':'รือดิเกอร์','tchouameni':'ชูอาเมนี','camavinga':'กามาวิงกา','valverde':'บัลเบร์เด','militao':'มิลิเตา','alaba':'อลาบา','sancho':'ซานโช่','mount':'เมาท์','pickford':'พิคฟอร์ด','mainoo':'ไมนู','amad':'อมาด','eze':'เอเซ','mbeumo':'เอ็มเบอโม','wissa':'วิสซ่า','solanke':'โซลันเก้','vardy':'วาร์ดี้','ramsdale':'แรมส์เดล','raya':'ไรอา','white':'ไวท์','timber':'ติมเบอร์'};
+const toks=n=>String(n).split(/[\s-]+/).map(t=>t.normalize('NFC').toLowerCase());
+const thOf=n=>[...new Set(toks(n).map(t=>TH[t]).filter(Boolean))].join(',');
+const POS={GK:'ผู้รักษาประตู',DF:'กองหลัง',MF:'กองกลาง',FW:'กองหน้า'};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,'');
 const MAX={pen:2,quiz:8,who:8,draft:4,foot:8},SLOTS=['GK','DF','MF','FW','FW'];
@@ -28,7 +32,12 @@ module.exports=(err,getPool,getFoot)=>{
   function start(r){
     r.phase='play';r.i=0;r.log=[];r.players.forEach(p=>{p.score=0;p.team=[]});
     if(r.type==='quiz')r.qs=shuffle(QUIZ).slice(0,8).map(([q,...a])=>({q,ans:a[0],opts:shuffle(a)}));
-    if(r.type==='who')r.qs=shuffle(WHO).slice(0,5).map(([n,...clues])=>({names:n.split(','),clues}));
+    if(r.type==='who'){
+      // ผสมโจทย์เขียนมือ (WHO) กับโจทย์สร้างอัตโนมัติจากนักเตะจริง 5 ลีกใหญ่ (พิมพ์ชื่อเต็ม นามสกุล หรือชื่อไทยก็ได้)
+      const auto=shuffle((r.pool||[]).filter(x=>x.top)).slice(0,3).map(x=>({disp:x.n,
+        names:[...new Set([norm(x.n),...toks(x.n).map(norm).filter(t=>t.length>=3),...thOf(x.n).split(',').filter(Boolean).map(norm)])],
+        clues:[POS[x.pos],'สัญชาติ '+x.nat,'เล่นในลีก'+x.lg+' · อายุ '+x.age+' ปี','ปัจจุบันเล่นให้ '+x.team]}));
+      r.qs=shuffle([...shuffle(WHO).slice(0,5-auto.length).map(([n,...clues])=>({names:n.split(','),clues})),...auto])}
     if(r.type==='foot'){const top=r.pool.filter(x=>x.top);r.qs=shuffle(top.length>=12?top:r.pool).slice(0,5)}
     next(r);
   }
@@ -78,7 +87,7 @@ module.exports=(err,getPool,getFoot)=>{
       if(!r.reveal){
         if(r.type==='foot'&&!r.winner&&now-r.tt>TURN){r.gi++;r.idle++;r.tt=now}
         const done=r.type==='quiz'?r.players.every(p=>r.moves[p.id]!==undefined):r.type==='foot'?(r.winner||r.G.length>=FLIM(r)||r.idle>=r.players.length*2):r.winner;
-        if(done||age>limit){r.reveal=now;r.log=[r.type==='quiz'?'เฉลย: '+q.ans:(r.winner?r.winner+' ทายถูก! ':'หมดเวลา ')+'คำตอบ: '+(r.type==='foot'?q.n+' ('+q.team+')':q.names[0])]}
+        if(done||age>limit){r.reveal=now;r.log=[r.type==='quiz'?'เฉลย: '+q.ans:(r.winner?r.winner+' ทายถูก! ':'หมดเวลา ')+'คำตอบ: '+(r.type==='foot'?q.n+' ('+q.team+')':(q.disp||q.names[0]))]}
       }else if(now-r.reveal>(r.type==='foot'?6500:3000)){r.i++;r.winner=null;next(r);if(r.i>=r.qs.length)r.phase='end'}
     }else if(age>30000){
       const p=turn(r),x=r.pool.filter(x=>canPick(r,p,x)).sort((a,b)=>b.price-a.price)[0];
@@ -119,6 +128,7 @@ module.exports=(err,getPool,getFoot)=>{
     if(q.op==='start'&&me===r.host&&r.phase!=='play'){
       if(r.players.length<2)throw err('รอเพื่อนเข้าห้องก่อน',400);
       if(r.type==='draft')r.pool=await getPool();
+      if(r.type==='who'){try{r.pool=await getFoot()}catch{r.pool=[]}}
       if(r.type==='foot')r.pool=await getFoot();
       start(r);
     }
@@ -144,6 +154,6 @@ module.exports=(err,getPool,getFoot)=>{
       }
       tick(r);
     }
-    const out=view(r,me);if(q.op==='pool')out.pool=r.type==='foot'?r.pool.map(x=>({id:x.id,n:x.n,team:x.team,pos:x.pos,cr:x.cr})):r.pool;return out;
+    const out=view(r,me);if(q.op==='pool')out.pool=r.type==='foot'?r.pool.map(x=>({id:x.id,n:x.n,team:x.team,pos:x.pos,cr:x.cr,th:thOf(x.n)})):r.pool;return out;
   };
 };
