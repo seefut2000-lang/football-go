@@ -143,15 +143,17 @@ a{color:#9fe3b3}.big{font-size:2rem;font-weight:800}h2{margin:10px 0}#err{color:
 
 button{border:1px solid rgba(255,255,255,.2);letter-spacing:.02em;transition:transform .15s,filter .15s,box-shadow .15s}button:hover{filter:brightness(1.08)}button:active{transform:scale(.97)}
 </style><script src="/fx.js"></script></head><body><div class="stage"><div class="pitch"><div class="st"></div><i class="c"></i><i class="b"></i></div><div class="haze"></div></div>
-<main><a class="top" href="/">← กลับแอป</a>
+<main><a class="top" href="/" id="bk">← กลับแอป</a>
 <div class="hero"><div class="ballbox"><span class="hp l" id="hl"></span><span class="hp r" id="hr"></span><div class="sh"></div><div class="ballwrap"><div class="ball"><div class="pat"></div></div></div></div><h1>โหมดเกม</h1><p class="sub">สร้างห้อง ส่งรหัส แล้วเล่นกับเพื่อนได้เลย</p></div>
 <div id="err" role="alert"></div><div id="app"></div></main>
 <script>
 var $=function(s){return document.querySelector(s)},tk=localStorage.getItem("tk"),code="",st=null,pool=null,last="";
 var NAMES={pen:"🥅 ดวลจุดโทษ",quiz:"⚡ ควิซบอลแข่งไว",who:"🕵️ ทายนักเตะปริศนา",draft:"📋 ดราฟต์ทีมสด",foot:"🧩 ฟุตดอล"};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function call(b){return fetch("/api/game",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+tk},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})})}
-function act(b){b.code=b.code||code;$("#err").textContent="";return call(b).then(function(j){code=j.code;if(j.pool)pool=j.pool;st=j;draw()}).catch(function(e){$("#err").textContent=e.message})}
+function call(b){var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},12000);return fetch("/api/game",{signal:ac.signal,method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+tk},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})}).then(function(j){clearTimeout(tm);return j},function(e){clearTimeout(tm);throw e})}
+var busy=0,pushed=0;
+function showE(e){var m=String(e&&e.message||e),n=/Failed to fetch|NetworkError|Load failed|aborted/i.test(m)||(e&&e.name==="AbortError"),j=/JSON|Unexpected token/.test(m),t=n?"เน็ตสะดุด กำลังลองใหม่…":j?"เซิร์ฟเวอร์กำลังตื่น รอสักครู่…":m,el=$("#err");el.textContent=t;el.dataset.n=n||j?"1":"";return t}
+function act(b){if(busy&&(b.op==="move"||b.op==="pool"))return Promise.resolve();busy++;b.code=b.code||code;$("#err").textContent="";return call(b).then(function(j){var was=code;code=j.code;if(!was&&code){history.pushState({r:1},"");pushed=1}if(j.pool)pool=j.pool;st=j;draw()}).catch(showE).then(function(){busy--})}
 function btn(label,on,cls,off){return '<button class="'+(cls||"")+'" data-a=\''+esc(JSON.stringify(on))+"'"+(off?" disabled":"")+">"+esc(label)+"</button>"}
 function gm(ic,t,d,on,cls){var i='<span class="ic">'+ic+'</span><span><b>'+t+'</b><br><small>'+d+'</small></span>';
   return on?'<button class="gm '+(cls||"")+'" data-a=\''+esc(JSON.stringify(on))+"'>"+i+"</button>":'<a class="gm '+(cls||"")+'" href="/headball.html">'+i+"</a>"}
@@ -197,7 +199,7 @@ function penScene(s,k){var a=0,b=0,c="",cf="";if(k){a=k.a-1;b=k.b-1;c=" res"}els
 function fm(t){var q=t.slice();function c(p){var x=null;for(var i=0;i<q.length;i++)if(q[i].pos===p){x=q.splice(i,1)[0];break}return'<div class="sl'+(x?" f":"")+'" style="--c:'+COL[p]+'">'+(x?ART.jersey(COL[p],"#fff",p,40)+"<b>"+esc(x.n)+"</b>":"<i>"+p+"</i>")+"</div>"}
   return'<div class="fm"><div>'+c("FW")+c("FW")+"</div><div>"+c("MF")+"</div><div>"+c("DF")+"</div><div>"+c("GK")+"</div></div>"}
 function pl(x,off){return'<button class="pl g" style="--c:'+COL[x.pos]+'" data-a=\''+esc(JSON.stringify({op:"move",i:st.i,v:x.id}))+"'"+(off?" disabled":"")+'><span class="jr">'+ART.jersey(COL[x.pos],"#fff",x.pos,40)+"</span><b>"+esc(x.n)+"</b><small>"+esc(x.team)+"</small><em>"+x.price+"M</em></button>"}
-function draw(){document.body.classList.add("in");var s=st,h="<h2>"+NAMES[s.type]+"</h2>",k=null;
+function draw(){document.body.classList.add("in");$("#bk").textContent="← เลือกเกม";var s=st,h="<h2>"+NAMES[s.type]+"</h2>",k=null;
   if(s.type==="pen"&&s.phase==="play"){if(s.i!==penI){if(penI>=0&&s.i>penI){penUntil=Date.now()+2800;(function(kk){if(kk)FX.play(kk.g?"goal":"save")})(parseKick((s.log||[])[0]));setTimeout(function(){last="";if(st)draw()},2900)}penI=s.i}if(s.i>0&&Date.now()<penUntil)k=parseKick((s.log||[])[0])}
   if(s.phase!=="play"){var so=s.players.slice().sort(function(a,b){return b.score-a.score}),tie=so.length>1&&so[0].score===so[1].score;
     h+=s.phase==="end"?'<div class="trophy"><span class="rays"></span>'+ART.trophy(110)+'</div><div class="big">'+winTxt(s,so,tie)+"</div>":'<div class="lb"><span class="hp2">'+ART.player(Object.assign({mood:1},ART.kits[0]),72,108)+'</span><div class="ticket code"><p>รหัสห้อง</p><div class="digits">'+s.code.split("").map(function(d){return"<span>"+d+"</span>"}).join("")+"</div></div><span class=\"hp2 r\">"+ART.player(Object.assign({mood:1},ART.kits[1]),72,108)+"</span></div>";
@@ -213,15 +215,19 @@ function draw(){document.body.classList.add("in");var s=st,h="<h2>"+NAMES[s.type
       h+=bar(s.age,30000)+'<div class="bud"><i style="transform:scaleX('+Math.min(1,me.spent/100)+')"></i><b>งบใช้ไป '+me.spent+"/100M</b></div>"+fm(me.team)+'<p class="big">'+(s.turn===s.me?"ตาคุณเลือก!":"รอเพื่อนเลือก…")+'</p><p>เหลือเวลา <b id="tm"></b></p><div id="pl"></div>'}}
   h+=(s.log||[]).map(function(l){return'<div class="lg">'+esc(l)+"</div>"}).join("");
   var key=JSON.stringify([s.phase,s.i,s.players,s.log,s.moved&&s.type!=="who",s.reveal,(s.clues||[]).length,!!pool,!!k,(s.board||[]).length,s.turn]);
-  if(key!==last){last=key;var fo=$("#fs"),fv=fo?fo.value:"",ff=fo&&document.activeElement===fo,old=$("#gs"),val=old?old.value:"",y=$("#pl")?$("#pl").scrollTop:0;$("#app").innerHTML=h;if($("#fs")){$("#fs").value=fv;bindFs(s);if(ff||(s.type==="foot"&&s.turn===s.me&&!s.reveal))$("#fs").focus()}
-    if($("#gs")){$("#gs").value=val;$("#go").onclick=function(){act({op:"move",i:s.i,v:$("#gs").value})}}
+  if(key!==last){last=key;var fo=$("#fs"),fv=fo?fo.value:"",ff=fo&&document.activeElement===fo,old=$("#gs"),val=old?old.value:"",y=$("#pl")?$("#pl").scrollTop:0;$("#app").innerHTML=h;if($("#fs")){$("#fs").value=fv;bindFs(s);if(ff||(s.type==="foot"&&s.turn===s.me&&!s.reveal&&matchMedia("(pointer:fine)").matches))$("#fs").focus()}
+    if($("#gs")){$("#gs").value=val;$("#gs").onkeydown=function(e){if(e.key==="Enter")$("#go").click()};$("#go").onclick=function(){act({op:"move",i:s.i,v:$("#gs").value})}}
     if($("#pl")&&pool){var used={};s.players.forEach(function(p){p.team.forEach(function(x){used[x.id]=1})});$("#pl").innerHTML=pool.filter(function(x){return !used[x.id]}).map(function(x){return pl(x,s.turn!==s.me)}).join("");$("#pl").scrollTop=y}}
   if($("#tm"))$("#tm").textContent=Math.max(0,30-Math.floor(s.age/1000))+" วิ";
-  if(s.type==="foot"){lph();if(fbl!==s.board.length+"|"+s.i){fbl=s.board.length+"|"+s.i;if(s.board.length)FX.play("flip")}if(s.reveal&&/ทายถูก/.test((s.log||[])[0]||"")&&cfk!==s.code+"|"+s.i){cfk=s.code+"|"+s.i;conf();FX.play("goal")}}
+  if(s.type==="foot"){lph();var bl=(s.board||[]).length;if(fbl!==bl+"|"+s.i){fbl=bl+"|"+s.i;if(bl)FX.play("flip")}if(s.reveal&&/ทายถูก/.test((s.log||[])[0]||"")&&cfk!==s.code+"|"+s.i){cfk=s.code+"|"+s.i;conf();FX.play("goal")}}
   if((s.type==="draft"||s.type==="foot")&&s.phase==="play"&&!pool)act({op:"pool"})}
-$("#app").onclick=function(e){var b=e.target.closest("[data-a]");if(b){var a=JSON.parse(b.dataset.a);if(a.op==="start")pool=null;if(a.op==="create"&&teamMode)a.team=1;if(a.op==="move")myMv={i:a.i,v:a.v};act(a)}};
+$("#app").onclick=function(e){if(e.target.closest("button")&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();var b=e.target.closest("[data-a]");if(b){var a=JSON.parse(b.dataset.a);if(a.op==="start")pool=null;if(a.op==="create"&&teamMode)a.team=1;if(a.op==="move")myMv={i:a.i,v:a.v};act(a)}};
+// ปุ่มกลับ/ปุ่มย้อนกลับของมือถือ: ในห้องเกมให้กลับหน้าเลือกเกม ไม่ใช่หน้าแรก
+function leave(){code="";st=null;pool=null;last="";pushed=0;myMv=null;penI=-1;penUntil=0;document.body.classList.remove("in");$("#err").textContent="";$("#bk").textContent="← กลับแอป";menu()}
+$("#bk").onclick=function(e){if(code){e.preventDefault();if(pushed)history.back();else leave()}};
+window.onpopstate=function(){if(code){pushed=0;leave()}};
 if(!tk)$("#app").innerHTML='<p>กรุณา <a href="/">เข้าสู่ระบบ</a> ก่อน</p>';else{menu();
-  (function loop(){setTimeout(function(){(code&&!document.hidden?call({op:"state",code:code}).then(function(j){st=j;draw()}).catch(function(e){$("#err").textContent=e.message}):Promise.resolve()).then(loop)},1000)})()}
+  (function loop(){setTimeout(function(){(code&&!document.hidden?call({op:"state",code:code}).then(function(j){if(!code)return;st=j;var er=$("#err");if(er.dataset.n){er.textContent="";er.dataset.n=""}draw()}).catch(function(e){var m=showE(e);if(/ไม่พบห้อง|ไม่ได้อยู่ในห้อง/.test(m)){leave();$("#err").textContent="ห้องหมดอายุหรือเซิร์ฟเวอร์รีสตาร์ต เลือกเกมใหม่ได้เลย"}}):Promise.resolve()).then(loop)},1000)})()}
 
 $("#hl").innerHTML=ART.player(Object.assign({num:10,mood:1},ART.kits[0]),84,126);$("#hr").innerHTML=ART.player(Object.assign({num:7,mood:1},ART.kits[1]),84,126);
 document.addEventListener("visibilitychange",function(){document.body.classList.toggle("stop",document.hidden)});
