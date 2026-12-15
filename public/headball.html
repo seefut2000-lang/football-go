@@ -122,13 +122,15 @@ function connect(join){
   var tk=localStorage.getItem("tk");if(!tk)return void($("#info").innerHTML='กรุณา <a href="/" style="color:#9fe3b3">เข้าสู่ระบบ</a> ก่อน');
   if(ws){ws.onclose=null;ws.close()}S=null;role=-1;bot=false;
   ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ball");
-  ws.onopen=function(){ws.send(JSON.stringify({token:tk,join:join}))};
+  window.wsErr=0;clearInterval(window.pingT);
+  ws.onopen=function(){ws.send(JSON.stringify({token:tk,join:join}));window.pingT=setInterval(function(){if(ws&&ws.readyState===1)ws.send('{"ping":1}')},30000)};
   ws.onmessage=function(e){var m=JSON.parse(e.data);
     if(m.code)$("#info").textContent="รหัสห้อง "+m.code+" ส่งให้เพื่อนได้เลย";
+    if(m.err||m.left)window.wsErr=1;
     if(m.err||m.left)$("#info").textContent=m.err||"เพื่อนออกจากห้องแล้ว";
     if(m.start!==undefined){role=m.start;names=m.names;S=fresh();target=null;other={};document.body.classList.add("play");$("#info").textContent=role?"คุณเป็นฝั่งส้ม (ขวา)":"คุณเป็นฝั่งเขียว (ซ้าย)"}
     if(m.k&&role===0)other=m.k;if(m.S&&role===1)target=m.S};
-  ws.onclose=function(){if(role>=0){role=-1;document.body.classList.remove("play")}};
+  ws.onclose=function(){clearInterval(window.pingT);if(role>=0){role=-1;document.body.classList.remove("play")}else if(!window.wsErr)$("#info").textContent="การเชื่อมต่อขาด กรุณาสร้างห้องใหม่"};
 }
 function key(k,v){me[k]=v;if(role===1&&ws.readyState===1)ws.send(JSON.stringify({k:me}))}
 var IC={l:'<path d="M30 10L14 24l16 14z" fill="#fff"/>',r:'<path d="M18 10l16 14-16 14z" fill="#fff"/>',j:'<path d="M24 8L10 26h9v14h10V26h9z" fill="#fff"/>',k:'<path d="M8 10h14v14l17 6c5 1 5 9 0 9H8z" fill="#fff"/><path d="M8 35h33" stroke="#7a2a05" stroke-width="3"/>'};
