@@ -1,11 +1,72 @@
-<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>โหมดเกม</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>โหมดเกม · Football Go</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#04130c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&display=swap">
 <style>
-body{margin:0;background:#0b0e1a;color:#fff;font-family:system-ui,sans-serif;text-align:center}main{max-width:520px;margin:auto;padding:16px}
-button,input{font:inherit;border:0;border-radius:14px;padding:14px;margin:4px 0;width:100%;box-sizing:border-box}
-button{background:#5b3df5;color:#fff;font-weight:700}button:disabled{opacity:.4}.g{background:#222739}
-.row{display:flex;gap:8px}.card{background:#171b2b;border-radius:18px;padding:14px;margin:10px 0}
-a{color:#9db0ff}.big{font-size:2rem;font-weight:800}#err{color:#ff8d7d;min-height:1.4em}#pl{max-height:45vh;overflow:auto}
-</style></head><body><main><a href="/">← กลับแอป</a><h1>🎮 โหมดเกม</h1><div id="err"></div><div id="app"></div></main>
+:root{--ink:#f4f7ee;--turf:#15803d;--deep:#04130c;--amber:#ffb42e;--glass:rgba(255,255,255,.09)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:500 16px/1.5 Prompt,system-ui,sans-serif;text-align:center;min-height:100vh;background:var(--deep)}
+main{max-width:560px;margin:auto;padding:14px 16px 40px;position:relative}
+/* ---- สนามหญ้า 3 มิติเป็นพื้นหลัง ---- */
+.stage{position:fixed;inset:0;z-index:-1;overflow:hidden;perspective:520px;background:linear-gradient(#010806,#062914 52%,#0b4a22)}
+.stage::before,.stage::after{content:"";position:absolute;top:-8%;width:62%;height:70%;background:radial-gradient(ellipse at 50% 0,rgba(255,244,190,.5),rgba(255,244,190,.1) 45%,transparent 70%);filter:blur(6px)}
+.stage::before{left:-14%;transform:rotate(14deg)}.stage::after{right:-14%;transform:rotate(-14deg)}
+.pitch{position:absolute;left:-60%;width:220%;top:34%;height:170%;transform-origin:50% 0;transform:rotateX(66deg);
+ background:repeating-linear-gradient(0deg,#168a42 0 90px,#0f7035 90px 180px);animation:mow 7s linear infinite;border-top:6px solid rgba(255,255,255,.55)}
+.pitch i{position:absolute;border:6px solid rgba(255,255,255,.5)}
+.pitch .c{left:50%;top:150px;width:520px;height:520px;margin-left:-260px;border-radius:50%}
+.pitch .b{left:50%;top:0;width:820px;height:360px;margin-left:-410px;border-top:0}
+.haze{position:absolute;left:0;right:0;top:30%;height:26%;background:linear-gradient(#062914,transparent)}
+@keyframes mow{to{background-position:0 180px}}
+/* ---- ฮีโร่: ลูกบอลกระเด้ง ---- */
+.top{display:inline-block;margin-top:2px;padding:6px 16px;border-radius:99px;background:var(--glass);border:1px solid rgba(255,255,255,.18);color:var(--ink);text-decoration:none;backdrop-filter:blur(8px)}
+.hero{padding:48px 0 6px}.in .hero{display:none}
+.ballbox{position:relative;width:170px;height:200px;margin:0 auto}
+.ballwrap{position:absolute;left:10px;top:0;width:150px;height:150px;animation:drop 1.3s cubic-bezier(.3,.1,.5,1) both,hop 2.1s ease-in-out 1.3s infinite}
+.ball{width:150px;height:150px;border-radius:50%;position:relative;background:#f3f5f7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M60 60L0 0M60 60L120 0M60 60L0 120M60 60L120 120' stroke='%23c9ced3' stroke-width='3'/%3E%3Cg fill='%23161a22'%3E%3Cpath id='p' d='M60 40l19 14-7 22H48l-7-22z'/%3E%3Cpath d='M0 -20l19 14-7 22H-12l-7-22z'/%3E%3Cpath d='M120 -20l19 14-7 22h-24l-7-22z'/%3E%3Cpath d='M0 100l19 14-7 22H-12l-7-22z'/%3E%3Cpath d='M120 100l19 14-7 22h-24l-7-22z'/%3E%3C/g%3E%3C/svg%3E") 0 0/120px 120px;animation:roll 2.6s linear infinite;box-shadow:0 0 40px rgba(255,255,255,.25)}
+.ball::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.95),rgba(255,255,255,0) 30%),radial-gradient(circle at 46% 44%,transparent 40%,rgba(10,20,30,.62) 100%)}
+.sh{position:absolute;left:25px;top:168px;width:120px;height:20px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.65),transparent 70%);animation:shadow 2.1s ease-in-out 1.3s infinite}
+@keyframes roll{to{background-position:120px 0}}
+@keyframes drop{0%{transform:translateY(-360px) scale(1.15);opacity:0}8%{opacity:1}34%{transform:translateY(0)}48%{transform:translateY(-70px)}60%{transform:translateY(0)}68%{transform:translateY(-22px)}76%,100%{transform:translateY(0)}}
+@keyframes hop{0%,100%{transform:translateY(0) scale(1.04,.94)}50%{transform:translateY(-34px) scale(1)}}
+@keyframes shadow{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.7);opacity:.55}}
+h1{margin:0;font-weight:800;font-size:2.7rem;line-height:1.15;letter-spacing:.5px;text-shadow:0 1px 0 #cfe3d3,0 2px 0 #9ec2a6,0 3px 0 #5a9468,0 4px 0 #2a6a40,0 5px 0 #14502a,0 12px 22px rgba(0,0,0,.6)}
+.sub{margin:6px 0 18px;color:#bfe3c8}
+/* ---- การ์ดเกม ---- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left}
+.gm{--rx:0deg;--ry:0deg;text-align:left;display:flex;flex-direction:column;gap:2px;width:100%;margin:0;padding:16px;color:var(--ink);text-decoration:none;font:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.2);border-radius:22px;
+ background:linear-gradient(155deg,rgba(255,255,255,.17),rgba(255,255,255,.05));backdrop-filter:blur(10px);box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25);
+ transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .18s ease-out,box-shadow .18s;animation:rise .5s ease-out both}
+.gm:hover{box-shadow:0 22px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.3)}.gm:active{transform:perspective(700px) scale(.97)}
+.gm:nth-child(2){animation-delay:.9s}.gm:nth-child(3){animation-delay:1s}.gm:nth-child(4){animation-delay:1.1s}.gm:nth-child(5){animation-delay:1.2s}.gm:nth-child(1){animation-delay:.8s}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+.gm b{font-size:1.08rem;font-weight:700}.gm small{color:#cfe6d4;font-size:.84rem;line-height:1.35}
+.ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:1.9rem;margin-bottom:8px;transform:translateZ(46px);
+ background:radial-gradient(circle at 32% 28%,#fff8,#ffffff10 40%),radial-gradient(circle at 50% 60%,#1f9d51,#0a4a24);box-shadow:0 10px 18px rgba(0,0,0,.5),inset 0 -5px 8px rgba(0,0,0,.35),inset 0 3px 5px rgba(255,255,255,.35)}
+.gm.hot{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;color:#2a1300;border-color:#ffd27a;background:linear-gradient(135deg,#ffc247,#ff6a1f);box-shadow:0 16px 34px rgba(255,106,31,.35),inset 0 2px 0 rgba(255,255,255,.55)}
+.gm.hot small{color:#5a2a05}.gm.hot .ic{margin:0;flex:none;width:68px;height:68px;font-size:2.3rem;background:radial-gradient(circle at 32% 28%,#fff9,#fff0 40%),radial-gradient(circle at 50% 60%,#fff,#e8d8c0)}
+.ticket{margin-top:16px;padding:18px 20px;text-align:center;background:linear-gradient(135deg,#f6f1df,#e5dcc0);color:#1c2a1f;border-radius:18px;box-shadow:0 14px 28px rgba(0,0,0,.45);
+ -webkit-mask:radial-gradient(circle 12px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 12px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat}
+.ticket p{margin:0 0 8px;font-weight:700}
+/* ---- ปุ่ม/ช่องกรอก/การ์ดในเกม ---- */
+button,input{font:inherit;border:0;border-radius:16px;padding:13px;margin:5px 0;width:100%}
+input{background:#fff;color:#14231a;text-align:center;font-weight:700;box-shadow:inset 0 2px 5px rgba(0,0,0,.2)}
+#rc{font-size:1.6rem;letter-spacing:.5em;padding-left:.5em}
+button{color:#fff;font-weight:700;cursor:pointer;background:linear-gradient(#2fd067,#15803d);box-shadow:0 5px 0 #0a4a24,0 12px 18px rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #0a4a24,0 4px 8px rgba(0,0,0,.35)}
+button:disabled{opacity:.4;cursor:default}
+.g{background:linear-gradient(#2a3a31,#18241d);box-shadow:0 5px 0 #0a120e,0 12px 18px rgba(0,0,0,.35)}
+.ticket button{background:linear-gradient(#27c25e,#11692f)}
+.row{display:flex;gap:8px}.row button{flex:1}
+.card{background:var(--glass);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(10px);border-radius:20px;padding:14px;margin:12px 0}
+.sb{background:linear-gradient(#0c0f0d,#1a1f1c);border-color:#3b4a40;text-align:left;box-shadow:0 10px 22px rgba(0,0,0,.5)}
+.sb b{color:var(--amber);font-size:1.25rem;text-shadow:0 0 12px rgba(255,180,46,.7);font-variant-numeric:tabular-nums;float:right}
+.sb>div{padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.1)}.sb>div:last-child{border:0}
+a{color:#9fe3b3}.big{font-size:2rem;font-weight:800}h2{margin:10px 0}#err{color:#ffa89a;min-height:1.4em}#pl{max-height:45vh;overflow:auto}
+@media(max-width:380px){.grid{grid-template-columns:1fr}h1{font-size:2.2rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="stage"><div class="pitch"><i class="c"></i><i class="b"></i></div><div class="haze"></div></div>
+<main><a class="top" href="/">← กลับแอป</a>
+<div class="hero"><div class="ballbox"><div class="sh"></div><div class="ballwrap"><div class="ball"></div></div></div><h1>โหมดเกม</h1><p class="sub">สร้างห้อง ส่งรหัส แล้วเล่นกับเพื่อนได้เลย</p></div>
+<div id="err" role="alert"></div><div id="app"></div></main>
 <script>
 var $=function(s){return document.querySelector(s)},tk=localStorage.getItem("tk"),code="",st=null,pool=null,last="";
 var NAMES={pen:"🥅 ดวลจุดโทษ",quiz:"⚡ ควิซบอลแข่งไว",who:"🕵️ ทายนักเตะปริศนา",draft:"📋 ดราฟต์ทีมสด"};
@@ -13,10 +74,13 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;
 function call(b){return fetch("/api/game",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+tk},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})})}
 function act(b){b.code=b.code||code;$("#err").textContent="";return call(b).then(function(j){code=j.code;if(j.pool)pool=j.pool;st=j;draw()}).catch(function(e){$("#err").textContent=e.message})}
 function btn(label,on,cls,off){return '<button class="'+(cls||"")+'" data-a=\''+esc(JSON.stringify(on))+"'"+(off?" disabled":"")+">"+esc(label)+"</button>"}
-function menu(){$("#app").innerHTML='<a href="/headball.html"><button>⚽ เตะบอลหัวโต</button></a>'+Object.keys(NAMES).map(function(k){return btn(NAMES[k],{op:"create",type:k})}).join("")+'<div class="card"><input id="rc" inputmode="numeric" maxlength="4" placeholder="รหัสห้อง 4 ตัว"><button class="g" id="jn">เข้าห้องเพื่อน</button></div>';
+function gm(ic,t,d,on,cls){var i='<span class="ic">'+ic+'</span><span><b>'+t+'</b><br><small>'+d+'</small></span>';
+  return on?'<button class="gm '+(cls||"")+'" data-a=\''+esc(JSON.stringify(on))+"'>"+i+"</button>":'<a class="gm '+(cls||"")+'" href="/headball.html">'+i+"</a>"}
+var DESC={pen:"ยิงหรือเซฟ เลือกมุมให้เหนือกว่าเพื่อน",quiz:"ตอบคำถามฟุตบอลให้ไวกว่าเพื่อน",who:"อ่านเบาะแส แล้วทายนักเตะ",draft:"ผลัดกันเลือกนักเตะ งบ 100M"},ICON={pen:"🥅",quiz:"⚡",who:"🕵️",draft:"📋"};
+function menu(){$("#app").innerHTML='<div class="grid">'+gm("⚽","เตะบอลหัวโต","ลงสนามเตะบอลหัวโตแบบเรียลไทม์",null,"hot")+Object.keys(NAMES).map(function(k){return gm(ICON[k],NAMES[k].replace(/^\S+\s/,""),DESC[k],{op:"create",type:k})}).join("")+'</div><div class="ticket"><p>🎟️ มีรหัสห้องจากเพื่อนแล้ว?</p><input id="rc" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="รหัสห้อง 4 ตัว"><button id="jn">เข้าห้องเพื่อน</button></div>';
   $("#jn").onclick=function(){act({op:"join",code:$("#rc").value.trim()})}}
-function scores(s){return '<div class="card">'+s.players.slice().sort(function(a,b){return b.score-a.score}).map(function(p){return "<div>"+esc(p.name)+(p.id===s.me?" (คุณ)":"")+" <b>"+p.score+"</b>"+(s.type==="draft"?" · ใช้ "+p.spent+"M<br><small>"+p.team.map(function(x){return esc(x.pos+" "+x.n)}).join(", ")+"</small>":"")+"</div>"}).join("")+"</div>"}
-function draw(){var s=st,h="<h2>"+NAMES[s.type]+'</h2><div>รหัสห้อง <span class="big">'+s.code+"</span></div>"+scores(s);
+function scores(s){return '<div class="card sb">'+s.players.slice().sort(function(a,b){return b.score-a.score}).map(function(p){return "<div>"+esc(p.name)+(p.id===s.me?" (คุณ)":"")+" <b>"+p.score+"</b>"+(s.type==="draft"?" · ใช้ "+p.spent+"M<br><small>"+p.team.map(function(x){return esc(x.pos+" "+x.n)}).join(", ")+"</small>":"")+"</div>"}).join("")+"</div>"}
+function draw(){document.body.classList.add("in");var s=st,h="<h2>"+NAMES[s.type]+'</h2><div>รหัสห้อง <span class="big">'+s.code+"</span></div>"+scores(s);
   if(s.phase!=="play"){h+=(s.phase==="end"?'<div class="big">จบเกม 🏆</div>':"<p>ส่งรหัสให้เพื่อน แล้วรอเข้าห้อง</p>")+(s.me===s.host?btn(s.phase==="end"?"เล่นอีกรอบ":"เริ่มเกม",{op:"start"}):"<p>รอหัวห้องกดเริ่ม</p>")}
   else if(s.type==="pen"){var mine=s.me===s.shooter||s.me===s.keeper;h+='<p class="big">ลูกที่ '+(s.i+1)+"</p><p>"+(s.me===s.shooter?"คุณเป็นคนยิง เลือกมุม":"คุณเป็นประตู เลือกพุ่ง")+(s.moved?" (รอเพื่อน…)":"")+'</p><div class="row">'+["⬅️ ซ้าย","⬆️ กลาง","➡️ ขวา"].map(function(t,v){return btn(t,{op:"move",i:s.i,v:v},"",!mine||s.moved)}).join("")+"</div>"}
   else if(s.type==="quiz")h+='<div class="card big">'+esc(s.q)+"</div>"+s.opts.map(function(o,v){return btn(o,{op:"move",i:s.i,v:v},"g",s.moved||s.reveal)}).join("");
@@ -34,4 +98,7 @@ function draw(){var s=st,h="<h2>"+NAMES[s.type]+'</h2><div>รหัสห้อ
 $("#app").onclick=function(e){var b=e.target.closest("[data-a]");if(b){var a=JSON.parse(b.dataset.a);if(a.op==="start")pool=null;act(a)}};
 if(!tk)$("#app").innerHTML='<p>กรุณา <a href="/">เข้าสู่ระบบ</a> ก่อน</p>';else{menu();
   (function loop(){setTimeout(function(){(code&&!document.hidden?call({op:"state",code:code}).then(function(j){st=j;draw()}).catch(function(e){$("#err").textContent=e.message}):Promise.resolve()).then(loop)},1000)})()}
+
+document.addEventListener("pointermove",function(e){var c=e.target.closest&&e.target.closest(".gm");if(!c||e.pointerType==="touch")return;var r=c.getBoundingClientRect();c.style.setProperty("--ry",((e.clientX-r.left)/r.width-.5)*14+"deg");c.style.setProperty("--rx",-((e.clientY-r.top)/r.height-.5)*14+"deg")});
+document.addEventListener("pointerleave",function(e){if(e.target.classList&&e.target.classList.contains("gm")){e.target.style.removeProperty("--ry");e.target.style.removeProperty("--rx")}},true);
 </script></body></html>
