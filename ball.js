@@ -15,10 +15,10 @@ module.exports=(server,userOf)=>{
       const r=rooms.get(code);
       if(!user){user=userOf(m.token);if(!user)return s.destroy();
         if(m.join){const j=rooms.get(String(m.join));
-          if(!j||j[1]){send(s,{err:j?'ห้องเต็มแล้ว':'ไม่พบห้องนี้'});return s.end()}
+          if(!j||j[1]||j[0].g!==String(m.g||'')){send(s,{err:j&&j[1]?'ห้องเต็มแล้ว':'ไม่พบห้องนี้'});return s.end()}
           code=String(m.join);side=1;j[1]={s,name:user.name};
           j.forEach((p,i)=>send(p.s,{start:i,names:[j[0].name,j[1].name]}));
-        }else{if(rooms.size>100)return s.destroy();do code=String(1000+crypto.randomInt(9000));while(rooms.has(code));rooms.set(code,[{s,name:user.name}]);send(s,{code})}
+        }else{if(rooms.size>100)return s.destroy();do code=String(1000+crypto.randomInt(9000));while(rooms.has(code));rooms.set(code,[{s,name:user.name,g:String(m.g||'')}]);send(s,{code})}
       }else if(m.ping)return;
       else if(r&&r[1-side])send(r[1-side].s,m);
     }
