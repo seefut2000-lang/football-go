@@ -123,17 +123,41 @@ async function readOdds(images){
 }
 
 
+// ===== ข่าวฟุตบอล: รวมหลายแหล่ง เน้นภาษาไทย (Google News ไทย + Ballthai + Superkick365 + BBC) แคช 5 นาที =====
+const GN=q=>'https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:2d')+'&hl=th&gl=TH&ceid=TH:th';
+const NEWS_SRC=[
+  {u:GN('ฟุตบอลต่างประเทศ พรีเมียร์ลีก'),c:'โลก',n:'Google News',max:14},
+  {u:GN('แชมเปี้ยนส์ลีก ลาลีกา บุนเดสลีกา เซเรีย อา'),c:'โลก',n:'Google News',max:12},
+  {u:GN('ลิเวอร์พูล แมนยู อาร์เซนอล แมนซิตี้ เชลซี'),c:'โลก',n:'Google News',max:12},
+  {u:GN('ย้ายทีม ซื้อขายนักเตะ ฟุตบอล'),c:'ย้ายทีม',n:'Google News',max:14},
+  {u:GN('ฟุตบอลไทย ไทยลีก ทีมชาติไทย'),c:'ไทย',n:'Google News',max:14},
+  {u:'https://www.ballthai.com/feed/',c:'ไทย',n:'Ballthai',max:15},
+  {u:'https://superkick365.com/feed',c:'โลก',n:'Superkick365',max:12},
+  {u:'https://feeds.bbci.co.uk/sport/football/rss.xml',c:'โลก',n:'BBC Sport',max:8,en:1}
+];
+const unx=t=>String(t||'').replace(/<!\[CDATA\[|\]\]>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#0?39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').trim();
+function parseFeed(x,s){
+  return [...x.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m=>{
+    const b=m[1],g=t=>{const q=b.match(new RegExp('<'+t+'(?:\\s[^>]*)?>([\\s\\S]*?)</'+t+'>'));return q?unx(q[1]):''};
+    const src=g('source')||s.n;let title=g('title').replace(/\s+/g,' ');
+    if(g('source')&&title.endsWith(' - '+src))title=title.slice(0,-src.length-3);
+    const d=g('content:encoded')||g('description'),im=b.match(/<media:(?:content|thumbnail)[^>]*url="([^"]+)"/)||b.match(/<enclosure[^>]*url="([^"]+)"[^>]*image/)||d.match(/<img[^>]*src="(https?:[^"]+)"/),ts=Date.parse(g('pubDate'))||0;
+    return {title,link:g('link'),date:ts?new Date(ts).toISOString():'',ts,src:s.n==='Google News'?src:s.n,cat:s.c,en:s.en?1:0,img:im?im[1]:''};
+  }).filter(n=>n.title.length>3&&/^https?:/.test(n.link));
+}
 async function news(){
-  const k='news',hit=cache.get(k); if(hit&&Date.now()-hit.t<600000) return hit.v;
-  const r=await fetch('https://feeds.bbci.co.uk/sport/football/rss.xml',{headers:{'User-Agent':'MatchInsight/1.0'}});
-  if(!r.ok) throw err('โหลดข่าวไม่ได้ ('+r.status+')',502);
-  const x=await r.text();
-  const un=s=>s.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').trim();
-  const items=[...x.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0,10).map(m=>{
-    const g=t=>{const q=m[1].match(new RegExp('<'+t+'>([\\s\\S]*?)</'+t+'>'));return q?un(q[1]):''};
-    return {title:g('title'),link:g('link'),date:g('pubDate')};
-  });
-  cache.set(k,{t:Date.now(),v:items}); return items;
+  const k='news',hit=cache.get(k); if(hit&&Date.now()-hit.t<300000) return hit.v;
+  const R=await Promise.allSettled(NEWS_SRC.map(async s=>{
+    const r=await fetch(s.u,{headers:{'User-Agent':'Mozilla/5.0 (compatible; MatchInsight/1.0)'},signal:AbortSignal.timeout(8000)});
+    if(!r.ok) throw new Error(s.n+' '+r.status);
+    return parseFeed(await r.text(),s).slice(0,s.max);
+  }));
+  R.forEach((r,i)=>{if(r.status==='rejected')console.error('news:',NEWS_SRC[i].n,r.reason&&r.reason.message)});
+  const seen=new Set(),all=[];
+  R.flatMap(r=>r.status==='fulfilled'?r.value:[]).sort((a,b)=>b.ts-a.ts).forEach(n=>{
+    const key=n.title.replace(/[\s"'“”‘’]/g,'').slice(0,28);if(seen.has(key))return;seen.add(key);delete n.ts;all.push(n)});
+  if(!all.length){if(hit) return hit.v;throw err('โหลดข่าวไม่ได้ ลองใหม่อีกครั้ง',502)}
+  const v=all.slice(0,60);cache.set(k,{t:Date.now(),v});return v;
 }
 
 
