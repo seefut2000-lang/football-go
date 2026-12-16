@@ -619,7 +619,7 @@ $("#run").onclick=async function(){
     if(!f.length){$("#sout").innerHTML=(bad?'<div class="bn">'+bad+'</div>':'')+'<p class="note">ไม่พบราคาที่อ่านได้ชัด ลองแคปให้ใหญ่ขึ้นหรือครอปทีละลีก</p>';return}
     if(mode==="raw"){record(L("อ่านราคาจากรูป "+f.length+" คู่","Read prices: "+f.length),f.map(function(m){return m.home+" vs "+m.away}).join("\n"));$("#sout").innerHTML=(bad?'<div class="bn">'+bad+'</div>':"")+f.map(rawCard).join("");growBars($("#sout"));return}
     $("#sout").innerHTML='<div class="sk"></div><p class="note">กำลังให้ AI วิเคราะห์จากสถิติและค่าน้ำ… ('+f.length+')</p>';
-    var r=await api("/api/picks",{method:"POST",body:JSON.stringify({matches:f,count:n,lang:lang})});if(bad)r.text=bad+"\n\n"+r.text;saveBill(f,r.text);saveJr(r);record(L("วิเคราะห์จากรูป "+f.length+" คู่","Image analysis: "+f.length),r.text);
+    var r=await api("/api/picks",{method:"POST",body:JSON.stringify({matches:f,count:n,lang:lang,history:jrHistory()})});if(bad)r.text=bad+"\n\n"+r.text;saveBill(f,r.text);saveJr(r);record(L("วิเคราะห์จากรูป "+f.length+" คู่","Image analysis: "+f.length),r.text);
     $("#sout").innerHTML='<div class="b a nx" style="max-width:100%">'+fmt(r.text)+'</div><p class="note">AI วิเคราะห์จากสถิติ (ฟอร์ม 5 นัดล่าสุด) และราคาที่อ่านจากรูป ไม่รับประกันผล ไม่ใช่คำแนะนำให้เดิมพัน</p>'
   }catch(e){$("#sout").innerHTML='<div class="bn">'+esc(e.message)+'</div>'}};
 var hist=[];
@@ -873,9 +873,10 @@ if(fav.comp){cur=fav.comp;document.querySelectorAll("#comp button").forEach(func
 
 /* ===== สมุดบันทึกความแม่น (ตรวจผลคำแนะนำ AI อัตโนมัติ) ===== */
 function jrGet(){return get("mi_jr")}
+function jrHistory(){return jrGet().filter(function(x){return x.res}).slice(0,100).map(function(x){return{market:x.market,side:x.side,line:x.line,conf:x.conf,o:x.res.o,hs:x.res.hs,as:x.res.as}})}
 function jrPut(a){try{localStorage.setItem("mi_jr",JSON.stringify(a.slice(0,300)));return true}catch(e){toast(L("บันทึกในเครื่องไม่ได้","Couldn't save on this device"));return false}}
 function saveJr(r){var ps=(r&&r.picks)||[];
-  if(!ps.length){if(r&&r.picksFailed)toast(L("บันทึกลงสมุดความแม่นไม่ได้ (AI ไม่ได้ส่งรายการคู่ในรูปแบบที่อ่านได้)","Couldn't add to the accuracy journal (AI did not return a readable pick list)"));return}
+  if(!ps.length){if(!(r&&r.picksFailed))toast(L("รอบนี้ AI ไม่ได้เลือกคู่ไหน จึงไม่มีรายการเข้าสมุดความแม่น","AI picked no matches this time, so nothing was added to the journal"));else toast(L("บันทึกลงสมุดความแม่นไม่ได้ (AI ไม่ได้ส่งรายการคู่ในรูปแบบที่อ่านได้)","Couldn't add to the accuracy journal (AI did not return a readable pick list)"));return}
   var a=jrGet(),t=Date.now(),id=t.toString(36);
   ps.forEach(function(p,i){a.unshift({id:id+"-"+i,t:t,home:p.home,away:p.away,league:p.league||"",market:p.market,side:p.side,line:p.line,fav:p.fav,price:p.price,conf:p.conf,fid:p.fid,comp:p.comp,date:p.date,md:p.md,res:null})});
   if(jrPut(a))toast(L("เพิ่ม "+ps.length+" รายการลงสมุดความแม่นแล้ว","Added "+ps.length+" picks to the accuracy journal"))}
@@ -903,8 +904,10 @@ async function gradeJr(force){var a=jrGet(),now=Date.now(),todo=a.filter(functio
   if(!todo.length||jrBusy||(!force&&now-jrLast<300000))return;jrBusy=1;jrLast=now;
   try{var r=await api("/api/grade",{method:"POST",body:JSON.stringify({items:todo.map(function(x){return{id:x.fid,comp:x.comp}})})}),ch=0,b=jrGet();
     b.forEach(function(x){var g=!x.res&&x.fid&&r.results[x.fid];if(!g)return;var o=settle(x,g.hs,g.as);if(o){x.res={hs:g.hs,as:g.as,o:o};ch++}});
+    if(r.failed&&r.failed.length)toast(L("ดึงผลบางลีกไม่ได้ จะลองใหม่ภายหลัง: ","Couldn't fetch some results, will retry: ")+r.failed.join(", "));
     if(ch){jrPut(b);if(tab==="acc"&&$("#v-log").classList.contains("on"))drawAcc()}}
-  catch(e){}finally{jrBusy=0}}
+  catch(e){jrLast=0;toast(L("ตรวจผลไม่สำเร็จ: ","Result check failed: ")+e.message)}finally{jrBusy=0}}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)gradeJr()});
 function drawAcc(){var a=jrGet(),st=jrStats(a);armed=false;$("#wipe").textContent=L("ล้างรายการในแท็บนี้","Clear this tab");$("#wipe").hidden=!a.length;
   var by=function(key,names){return Object.keys(names).map(function(k){var x=jrStats(a.filter(function(y){return y[key]===k}));return x.n||x.pend?'<div class="row" style="display:flex;justify-content:space-between"><span>'+L(names[k][0],names[k][1])+'</span><span class="k"><b>'+(x.rate==null?"-":x.rate+"%")+'</b> · '+L("ตัดสินแล้ว ","settled ")+x.n+(x.pend?L(" · รอผล "," · pending ")+x.pend:"")+'</span></div>':""}).join("")};
   var own=Object.keys(preds).map(function(k){return preds[k]}).filter(function(x){return x.pts!==undefined}),oh=own.filter(function(x){return x.pts>0}).length,oe=own.filter(function(x){return x.pts===3}).length;
