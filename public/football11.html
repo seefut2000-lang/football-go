@@ -20,6 +20,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 #b4{right:var(--r);bottom:calc(var(--bm) + var(--u)*.1)}
 #pz{position:fixed;inset:0;z-index:7;display:none;place-items:center;background:#000b}
 #res,select{font:700 1rem Prompt,system-ui;color:#fff;background:#1d7a46;border:1px solid #fff4;border-radius:10px;padding:8px 14px}
+#ts{position:fixed;inset:0;z-index:7;display:none;gap:10px;padding:10px;box-sizing:border-box;background:#06160d}
+#fld{position:relative;flex:1;border:2px solid #fff6;border-radius:8px;background:repeating-linear-gradient(90deg,#1d8f48 0 10%,#188041 10% 20%)}
+.side{width:230px;display:flex;flex-direction:column;gap:6px;overflow:auto;font-size:.8rem}.side label{display:flex;justify-content:space-between;align-items:center}.side select,#kick{font:700 .85rem Prompt,system-ui;color:#fff;background:#1d7a46;border:1px solid #fff4;border-radius:8px;padding:5px 10px}
+#kick{background:#d9480f;padding:10px;flex:none}#bench{display:flex;flex-wrap:wrap;gap:4px}
+.pl{font:700 .7rem Prompt,system-ui;color:#fff;background:#071c10d9;border:1px solid #fff6;border-radius:7px;padding:5px 6px;white-space:nowrap}#fld .pl{position:absolute;transform:translate(-50%,-50%)}.pl.on{background:#d9480f}
 #gear{position:fixed;z-index:6;top:8px;left:calc(50% + 42px);font-size:.78rem;padding:5px 12px;border-radius:99px;background:rgba(0,0,0,.55);border:1px solid #fff3}
 #set{position:fixed;inset:0;z-index:7;display:none;place-items:center;background:#000a}
 .box{display:grid;gap:8px;padding:16px 20px;border-radius:16px;background:#0d2a1c;border:1px solid #fff3;min-width:240px;max-height:92%;overflow:auto}
@@ -35,7 +40,8 @@ body.edit .bt{z-index:8;border:2px dashed #ffd23f}body.edit #ov,body.edit #gear{
 </style></head><body>
 <canvas id="c3"></canvas><canvas id="c"></canvas><div id="jz"></div><div id="jb"><i id="jk"></i></div>
 <div class="bt" id="b1">ยิง</div><div class="bt" id="b2">ส่ง</div><div class="bt" id="b3">ทะลุช่อง</div><div class="bt" id="b4">วิ่งเร็ว</div>
-<div id="pz"><button id="res">▶ เล่นต่อ</button></div><div id="gear">⚙ ตั้งค่า</div><div id="set"><div class="box"><b>ตั้งค่าปุ่ม</b>
+<div id="ts"><div id="fld"></div><div class="side"><label>ทีมคุณ <select id="tme"></select></label><label>คู่แข่ง <select id="top"></select></label><label>แผน <select id="tfm"></select></label>
+<small>แตะ 2 คนเพื่อสลับตำแหน่ง</small><div id="bench"></div><button id="kick">ลงสนาม</button></div></div><div id="pz"><button id="res">▶ เล่นต่อ</button></div><div id="gear">⚙ ตั้งค่า</div><div id="set"><div class="box"><b>ตั้งค่าปุ่ม</b>
 <label>ขนาดปุ่ม <input id="sz" type="range" min="50" max="100"></label><label>ความทึบ <input id="op" type="range" min="30" max="100"></label>
 <button id="mvb">ย้ายตำแหน่งปุ่ม</button><button id="rst">คืนค่าเดิม</button><button id="cls">เสร็จ</button></div></div><button id="lock">🔒 ล็อกปุ่ม</button>
 <a id="bk" href="/games.html">← ออก</a>
@@ -50,16 +56,46 @@ function rs(){D=M.min(2,devicePixelRatio||1);W=cv.width=innerWidth*D|0;H=cv.heig
 addEventListener("resize",rs);rs();
 function fx(n,s){try{if(window.FX)FX.play(n,s||0)}catch(e){}}
 var PL=52.5,PW=34,GW=3.66,GH=2.44,MATCH=150,SIDE=1,half=0,LV,LVS=[{sp:.86,st:.3,err:1.7,sv:.42},{sp:1,st:.5,err:1,sv:.58},{sp:1.08,st:.65,err:.7,sv:.7}],PS=1.4;
-var FORM=[[.02,0],[.2,-.8],[.2,-.28],[.2,.28],[.2,.8],[.45,-.85],[.42,-.28],[.42,.28],[.45,.85],[.7,-.2],[.7,.2]];
 var COL=[["#18a957","#ffffff","#0d6b36"],["#ff7a1a","#1b2a4a","#b84300"]];
+// รายชื่อ ณ ธ.ค. 2026: 11 คนแรกเรียงตามแผนเริ่มต้น ที่เหลือเป็นตัวสำรอง
+var TM=[
+{n:"อาร์เซนอล",c:"ARS",f:"4-2-3-1",g:"red",h:["#d81e2c","#ffffff"],a:["#f4d21f","#1b2a4a"],p:"Raya,Timber,Saliba,Gabriel,Calafiori,Rice,Guimarães,Madueke,Ødegaard,Havertz,Eze,Gyökeres,Tzolis,Konsa,White,Merino,Hincapié"},
+{n:"แมนฯ ซิตี้",c:"MCI",f:"4-2-3-1",g:"blue",h:["#6cabdd","#ffffff"],a:["#222a44","#222a44"],p:"Donnarumma,Khusanov,Dias,Guéhi,Gvardiol,Fernández,Bouaddi,Semenyo,Anderson,Haaland,Doku,Foden,Cherki,Ndiaye,Nunes,O’Reilly,Kovačić"},
+{n:"ลิเวอร์พูล",c:"LIV",f:"4-2-3-1",g:"red",h:["#c8102e","#c8102e"],a:["#e8eee9","#1d5c50"],p:"Alisson,Frimpong,Araujo,Jacquet,Kerkez,Szoboszlai,Nyoni,Muñoz,Wirtz,Isak,Ngumoha,Van Dijk,Mac Allister,Barcola,Gomez,Tsimikas,Chiesa"},
+{n:"เรอัล มาดริด",c:"RMA",f:"4-2-3-1",g:"white",h:["#f5f5f5","#f5f5f5"],a:["#4b2a85","#4b2a85"],p:"Courtois,Valverde,Rüdiger,Huijsen,Cucurella,Tchouaméni,Camavinga,Güler,Bellingham,Mbappé,Vinícius,Diomande,Konaté,Bernardo,Alexander-Arnold,Carreras,Endrick"},
+{n:"บาร์เซโลนา",c:"BAR",f:"4-3-3",g:"red",h:["#8a1538","#1a3a8a"],a:["#f0a63a","#f0a63a"],p:"Joan García,Eric García,Cubarsí,G. Martín,Cancelo,Pedri,Rodri,Fermín,Yamal,Adeyemi,Raphinha,Gordon,Olmo,Gavi,De Jong,Koundé,Balde"}];
+var BK4=[[.02,0,0],[.2,-.8,1],[.2,-.28,1],[.2,.28,1],[.2,.8,1]],FM={
+"4-3-3":BK4.concat([[.42,-.5,2],[.36,0,2],[.42,.5,2],[.68,-.75,3],[.72,0,3],[.68,.75,3]]),
+"4-2-3-1":BK4.concat([[.36,-.3,2],[.36,.3,2],[.6,-.72,3],[.55,0,2],[.72,0,3],[.6,.72,3]]),
+"4-4-2":BK4.concat([[.45,-.85,2],[.42,-.28,2],[.42,.28,2],[.45,.85,2],[.7,-.2,3],[.7,.2,3]]),
+"3-5-2":[[.02,0,0],[.2,-.55,1],[.18,0,1],[.2,.55,1],[.45,-.88,2],[.4,-.4,2],[.36,0,2],[.4,.4,2],[.45,.88,2],[.7,-.22,3],[.7,.22,3]]};
+var SEL={me:0,op:1,f:"4-2-3-1",xi:null},SF=["4-3-3","4-3-3"],NM=[[],[]],CODE=["YOU","COM"],pickI=-1;
 var P=[],B={},S={m:"idle",t:0,run:0,k:0},SC=[0,0],clock=0,ctrl=9,swc=0,cam={x:0,z:0},IN={x:0,y:0,sprint:0},ACT={shoot:0,pass:0,lob:0,sw:0,thru:0,pw:.5},chg=0,CH_MS=650,NN=[-1,-1];
-function mk(){P=[];for(var t=0;t<2;t++)for(var i=0;i<11;i++){var d=dir(t),f=FORM[i];P.push({id:t*11+i,t:t,r:i<1?0:i<5?1:i<9?2:3,hx:(-PL+f[0]*PL*1.75)*d,hz:f[1]*PW*.85*d,x:0,z:0,vx:0,vz:0,a:t?M.PI:0,ph:R()*6,cd:0,th:0,tk:0})}
+function mk(){P=[];for(var t=0;t<2;t++)for(var i=0;i<11;i++){var d=dir(t),f=FM[SF[t]][i];P.push({id:t*11+i,t:t,r:f[2],n:NM[t][i]||"",hx:(-PL+f[0]*PL*1.75)*d,hz:f[1]*PW*.85*d,x:0,z:0,vx:0,vz:0,a:t?M.PI:0,ph:R()*6,cd:0,th:0,tk:0})}
   B={x:0,y:0,z:0,vx:0,vy:0,vz:0,hold:-1,last:0,tgt:-1,rot:0}}
 function reset(kt){P.forEach(function(p){p.x=dir(p.t)<0?M.max(p.hx,2):M.min(p.hx,-2);p.z=p.hz;p.vx=p.vz=0;p.a=dir(p.t)<0?M.PI:0;p.cd=0;p.th=.5;p.sl=0});
   var k=P[kt*11+9];k.x=-.7*dir(kt);k.z=0;B.x=k.x;B.z=0;B.y=0;B.vx=B.vy=B.vz=0;B.hold=k.id;B.last=kt;B.tgt=-1;k.th=.9;S.m="ko";S.t=1.4;if(kt===0)ctrl=k.id;cam.x=0;cam.z=0}
-function start(){SC=[0,0];clock=0;SIDE=1;half=0;LV=LVS[$("lv").value]||LVS[1];MATCH=+$("mt").value||150;S={m:"ko",t:0,run:1,k:0};mk();reset(0);$("ov").style.display="none"}
+function start(){SC=[0,0];clock=0;SIDE=1;half=0;LV=LVS[$("lv").value]||LVS[1];MATCH=+$("mt").value||150;S={m:"ko",t:0,run:1,k:0};setTeams();mk();if(ren){G3.forEach(function(a){sc3.remove(a.g)});P.forEach(function(p){G3[p.id]=mkPl(p)})}reset(0);$("ov").style.display=$("ts").style.display="none"}
+function xiDefault(){SEL.xi=TM[SEL.me].p.split(",");SEL.f=TM[SEL.me].f}
+function setTeams(){if(!SEL.xi)xiDefault();var a=TM[SEL.me],b=TM[SEL.op],k=a.g===b.g?b.a:b.h;
+  COL=[[a.h[0],a.h[1],a.h[0]],[k[0],k[1],k[0]]];SF=[SEL.f,b.f];NM=[SEL.xi.slice(0,11),b.p.split(",").slice(0,11)];CODE=[a.c,b.c]}
+function drawTeams(){var o=TM.map(function(t,i){return'<option value="'+i+'">'+t.n+'</option>'}).join("");
+  $("tme").innerHTML=o;$("top").innerHTML=o;$("tfm").innerHTML=Object.keys(FM).map(function(k){return"<option>"+k+"</option>"}).join("");
+  $("tme").value=SEL.me;$("top").value=SEL.op;$("tfm").value=SEL.f;
+  var chip=function(i,st){return'<button class="pl'+(i===pickI?" on":"")+'" data-i="'+i+'" style="'+st+'">'+SEL.xi[i]+'</button>'};
+  $("fld").innerHTML=FM[SEL.f].map(function(q,i){return chip(i,"left:"+(9+q[0]*112)+"%;top:"+(50-q[1]*48)+"%")}).join("");
+  $("bench").innerHTML=SEL.xi.slice(11).map(function(n,i){return chip(i+11,"")}).join("")}
+function openTeams(){if(!SEL.xi)xiDefault();pickI=-1;drawTeams();$("ov").style.display="none";$("ts").style.display="flex"}
+function tapPlayer(e){var i=e.target.getAttribute&&e.target.getAttribute("data-i");if(i===null||i===undefined)return;i=+i;
+  if(pickI<0)pickI=i;else{var t=SEL.xi[i];SEL.xi[i]=SEL.xi[pickI];SEL.xi[pickI]=t;pickI=-1;keep()}drawTeams()}
+function keep(){try{localStorage.setItem("fg11_team",JSON.stringify(SEL))}catch(e){}}
+try{var sv=JSON.parse(localStorage.getItem("fg11_team"));if(sv&&TM[sv.me]&&TM[sv.op]&&FM[sv.f]&&sv.xi&&sv.xi.length===17)SEL=sv}catch(e){}
+$("fld").onclick=$("bench").onclick=tapPlayer;
+$("tme").onchange=function(){SEL.me=+this.value;if(SEL.op===SEL.me)SEL.op=(SEL.me+1)%TM.length;xiDefault();pickI=-1;keep();drawTeams()};
+$("top").onchange=function(){SEL.op=+this.value;keep()};$("tfm").onchange=function(){SEL.f=this.value;keep();drawTeams()};
+$("kick").onclick=start;
 // ---------- ลูกบอล/เตะ ----------
-function kick(p,dx,dz,sp,ly){var l=hyp(dx,dz)||1;B.vx=dx/l*sp;B.vz=dz/l*sp;B.vy=ly;B.hold=-1;B.last=p.t;B.tgt=-1;B.lock=0;B.shot=0;B.y=.05;p.cd=.5;p.kk=.001;fx(sp>13?"kick":"head",sp*.25)}
+function kick(p,dx,dz,sp,ly){B.lid=p.id;var l=hyp(dx,dz)||1;B.vx=dx/l*sp;B.vz=dz/l*sp;B.vy=ly;B.hold=-1;B.last=p.t;B.tgt=-1;B.lock=0;B.shot=0;B.y=.05;p.cd=.5;p.kk=.001;fx(sp>13?"kick":"head",sp*.25)}
 function nopp(p){var b=null,bd=1e9;for(var i=0;i<22;i++){var q=P[i];if(q.t===p.t)continue;var d=hyp(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b={p:q,d:d}}}return b}
 function pickT(p,ux,uz,human){var b=null,bs=-1e9;P.forEach(function(q){if(q.t!==p.t||q===p||q.r===0)return;var dx=q.x-p.x,dz=q.z-p.z,d=hyp(dx,dz);if(d<4||d>48)return;
   var s;if(human){var c=(dx*ux+dz*uz)/d;s=c*10-d*.1-(c<.3?20:0)}else{var o=nopp(q);s=(dx*dir(p.t))*.13-d*.07+M.min(5,o?o.d:5)*.8+(q.r===3?1:0)}if(s>bs){bs=s;b=q}});return b}
@@ -124,7 +160,7 @@ function pickup(){if(B.hold>=0)return;var sp=hyp(B.vx,B.vz),best=-1,bd=9;
 function give(t,sx,sz,fx2,fz2){var b=null,bd=1e9;P.forEach(function(p){if(p.t!==t||p.r===0)return;var d=hyp(p.x-sx,p.z-sz);if(d<bd){bd=d;b=p}});
   b.x=sx;b.z=sz;b.vx=b.vz=0;b.a=M.atan2(fz2,fx2);b.th=1;B.x=sx;B.z=sz;B.y=0;B.vx=B.vy=B.vz=0;B.hold=b.id;B.last=t;B.tgt=-1;if(t===0)ctrl=b.id}
 function bounds(){if(B.hold>=0){if(P[B.hold].r===0){B.x=cl(B.x,-PL+.1,PL-.1);return}if(M.abs(B.x)<=PL&&M.abs(B.z)<=PW)return}
-  if(M.abs(B.x)>PL){if(M.abs(B.z)<GW&&B.y<GH){var t=(B.x>0?1:-1)===dir(0)?0:1;B.hold=-1;SC[t]++;S.m="goal";S.t=3.4;S.k=1-t;S.w=t;fx("goal");return}
+  if(M.abs(B.x)>PL){if(M.abs(B.z)<GW&&B.y<GH){var t=(B.x>0?1:-1)===dir(0)?0:1;S.who=P[B.hold>=0?B.hold:B.lid||0].n;B.hold=-1;SC[t]++;S.m="goal";S.t=3.4;S.k=1-t;S.w=t;fx("goal");return}
     var e=B.x>0?1:-1,df=dir(0)===e?1:0;
     if(B.last===df){var rc=1-df;give(rc,e*(PL-.8),(B.z>0?1:-1)*(PW-.8),-e,0)}
     else{var g=P[df*11];g.x=e*(PL-6);g.z=0;g.vx=g.vz=0;g.a=M.atan2(0,-e);g.th=.8;g.cd=0;B.x=g.x;B.z=0;B.y=0;B.vx=B.vy=B.vz=0;B.hold=g.id;B.last=df}
@@ -261,13 +297,14 @@ function guides(){if(S.m!=="play")return;
     else if(B.tgt>=0){var r=P[B.tgt];mark(B.x,B.z,B.lock?r.x:B.px,B.lock?r.z:B.pz,"#ffd23f")}}}
 function hud(){var f=function(n){return n*D};F=H*1.75;CY=H*.55;guides();x.font="800 "+f(15)+"px Prompt,system-ui,sans-serif";x.textBaseline="middle";
   rr(f(10),f(10),f(176),f(32),f(9),"rgba(5,18,10,.74)");x.fillStyle=COL[0][0];x.fillRect(f(16),f(17),f(5),f(18));x.fillStyle=COL[1][0];x.fillRect(f(175),f(17),f(5),f(18));
-  x.fillStyle="#fff";x.textAlign="left";x.fillText("คุณ",f(28),f(27));x.textAlign="center";x.fillText(SC[0]+" - "+SC[1],f(98),f(27));x.textAlign="right";x.fillText("คอม",f(168),f(27));
+  x.fillStyle="#fff";x.textAlign="left";x.fillText(CODE[0],f(28),f(27));x.textAlign="center";x.fillText(SC[0]+" - "+SC[1],f(98),f(27));x.textAlign="right";x.fillText(CODE[1],f(168),f(27));
   rr(f(194),f(10),f(52),f(32),f(9),"rgba(5,18,10,.74)");x.fillStyle="#ffd23f";x.textAlign="center";x.fillText(M.floor(clock)+"'",f(220),f(27));
   var rw=f(120),rh=f(70),rx=W/2-rw/2,ry=H-rh-f(8),kx=rw/(PL*2),kz=rh/(PW*2);rr(rx,ry,rw,rh,f(8),"rgba(5,18,10,.5)");x.strokeStyle="rgba(255,255,255,.25)";x.lineWidth=1;x.strokeRect(rx,ry,rw,rh);
   P.forEach(function(p){x.fillStyle=p.id===ctrl?"#5ef2ff":COL[p.t][0];x.beginPath();x.arc(rx+(p.x+PL)*kx,ry+rh-(p.z+PW)*kz,f(p.id===ctrl?3.4:2.4),0,6.2832);x.fill()});
   x.fillStyle="#fff";x.beginPath();x.arc(rx+(B.x+PL)*kx,ry+rh-(B.z+PW)*kz,f(2),0,6.2832);x.fill();
   if(chg){var cp=P[ctrl],q=pr(cp.x,3,cp.z),pw=M.min(1,(performance.now()-chg)/CH_MS);rr(q[0]-f(30),q[1]-f(10),f(60),f(9),f(4),"rgba(0,0,0,.65)");rr(q[0]-f(28),q[1]-f(8),f(56)*pw,f(5),f(2),pw<.6?"#5ef27a":pw<.85?"#ffd23f":"#ff4d3a")}
-  var m="",big=0;if(S.m==="goal"){m=(S.w===0?"คุณทำประตู!":"คอมทำประตู");big=1}else if(S.m==="ht")m="พักครึ่ง · สลับฝั่ง";else if(S.m==="ko"&&S.run)m="คิกออฟ";
+  x.textAlign="center";x.font="700 "+f(11)+"px Prompt,system-ui,sans-serif";x.lineWidth=f(3);x.strokeStyle="rgba(0,0,0,.7)";[ctrl,B.hold].forEach(function(i,k){if(i<0||(k&&i===ctrl))return;var p=P[i],q=pr(p.x,2.7,p.z);x.fillStyle=p.t?"#fff":"#5ef2ff";x.strokeText(p.n,q[0],q[1]-f(6));x.fillText(p.n,q[0],q[1]-f(6))});
+  var m="",big=0;if(S.m==="goal"){m=CODE[S.w]+" · "+(S.who||"");big=1}else if(S.m==="ht")m="พักครึ่ง · สลับฝั่ง";else if(S.m==="ko"&&S.run)m="คิกออฟ";
   if(m){var t=S.m==="goal"?M.min(1,(3.4-S.t)*4):1;x.save();x.translate(W/2,H*.3);x.scale(.6+.4*t,.6+.4*t);x.globalAlpha=t;x.textAlign="center";x.lineWidth=f(6);x.strokeStyle="rgba(0,0,0,.6)";x.fillStyle=big?"#ffd23f":"#fff";x.font="800 "+f(big?46:26)+"px Prompt,system-ui,sans-serif";if(big){x.strokeText("GOAL!",0,-f(24));x.fillText("GOAL!",0,-f(24))}x.font="800 "+f(big?22:26)+"px Prompt,system-ui,sans-serif";x.strokeText(m,0,f(big?20:0));x.fillText(m,0,f(big?20:0));x.restore()}}
 var lat=-1;
 function render(){x.setTransform(1,0,0,1,0,0);if(ren){x.clearRect(0,0,W,H);draw3d()}else{pitch();shadows();var L=P.map(function(p){return[p.z,p]});L.push([B.z,null]);L.sort(function(a,b){return b[0]-a[0]});L.forEach(function(e){e[1]?drawP(e[1]):drawBall()})}hud();
@@ -312,7 +349,7 @@ function kin(){IN.sprint=kd.ShiftLeft||kd.ShiftRight?1:0;if(jid>=0)return;var ax
 addEventListener("keydown",function(e){var k=e.code;if(S.m!=="idle"&&!S.run)return;if(S.run&&(k==="Space"||k.indexOf("Arrow")===0))e.preventDefault();if(e.repeat)return;kd[k]=1;if(k==="KeyJ")shootDown();if(k==="KeyK")ACT.pass=1;if(k==="KeyI")pressDown();if(k==="KeyL")ACT.lob=1;if(k==="Space")ACT.sw=1;kin()});
 addEventListener("keyup",function(e){kd[e.code]=0;if(e.code==="KeyJ")shootUp();if(e.code==="KeyI")pressUp();kin()});
 addEventListener("blur",function(){kd={};chg=0;jup();IN.x=IN.y=IN.sprint=IN.press=0});
-$("go").onclick=start;
+$("go").onclick=openTeams;
 document.addEventListener("visibilitychange",function(){if(document.hidden&&S.run){S.run=0;chg=0;IN.press=IN.sprint=0;$("pz").style.display="grid"}});
 $("res").onclick=function(){$("pz").style.display="none";S.run=1;acc=0};
 var last=0,acc=0;function loop(t){requestAnimationFrame(loop);var dt=M.min(.05,(t-last)/1000||0);last=t;RD=dt;if(S.run){acc+=dt;while(acc>=1/60){upd(1/60);acc-=1/60}}render()}
