@@ -911,17 +911,28 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)grad
 function drawAcc(){var a=jrGet(),st=jrStats(a);armed=false;$("#wipe").textContent=L("ล้างรายการในแท็บนี้","Clear this tab");$("#wipe").hidden=!a.length;
   var by=function(key,names){return Object.keys(names).map(function(k){var x=jrStats(a.filter(function(y){return y[key]===k}));return x.n||x.pend?'<div class="row" style="display:flex;justify-content:space-between"><span>'+L(names[k][0],names[k][1])+'</span><span class="k"><b>'+(x.rate==null?"-":x.rate+"%")+'</b> · '+L("ตัดสินแล้ว ","settled ")+x.n+(x.pend?L(" · รอผล "," · pending ")+x.pend:"")+'</span></div>':""}).join("")};
   var own=Object.keys(preds).map(function(k){return preds[k]}).filter(function(x){return x.pts!==undefined}),oh=own.filter(function(x){return x.pts>0}).length,oe=own.filter(function(x){return x.pts===3}).length;
-  var h='<div class="nx">'+(a.length?
+  var h='<div class="nx">'+(jrMissing().length?'<div class="panel"><button id="imp">'+L("ดึงคำแนะนำเก่าเข้าสมุด ("+jrMissing().length+" บิล)","Import older picks ("+jrMissing().length+" slips)")+'</button></div>':'')+(a.length?
     '<div class="panel"><h2>'+L("คำแนะนำของ AI เทียบผลจริง","AI picks vs real results")+'</h2><div class="sg"><div><b>'+(st.rate==null?"-":st.rate+"%")+'</b>'+L("ความแม่น","Accuracy")+'</div><div><b>'+st.n+'</b>'+L("ตัดสินแล้ว","Settled")+'</div><div><b>'+st.pend+'</b>'+L("รอผล","Pending")+'</div></div>'+
     '<p class="note">'+L("ชนะ "+st.c.W+" (ครึ่ง "+st.c.HW+") · คืนทุน "+st.c.P+" · แพ้ "+st.c.L+" (ครึ่ง "+st.c.HL+")","Win "+st.c.W+" (half "+st.c.HW+") · Push "+st.c.P+" · Loss "+st.c.L+" (half "+st.c.HL+")")+'</p>'+
     (st.n?'<h3 style="margin:12px 0 4px">'+L("แยกตามความมั่นใจของ AI","By AI confidence")+'</h3>'+by("conf",CONF)+'<h3 style="margin:12px 0 4px">'+L("แยกตามตลาด","By market")+'</h3>'+by("market",MK):"")+
     '<p class="note" style="margin-top:10px">'+(st.n<30?L("ตัวอย่างยังน้อย ("+st.n+" คู่) ตัวเลขนี้ยังไม่บอกอะไรมาก ต้องสะสมหลายสิบคู่ขึ้นไปก่อนถึงจะเชื่อได้","Small sample ("+st.n+" picks): this number says little yet. Collect a few dozen before trusting it."):L("ราคาตลาดตั้งมาให้ใกล้ 50/50 อยู่แล้ว ความแม่นที่ได้เกิน 55% ต่อเนื่องหลายร้อยคู่ถึงจะน่าสนใจ","Market prices are set close to 50/50, so staying above 55% over hundreds of picks would be notable."))+'</p></div>'+
     a.map(function(x){var o=x.res&&OUT[x.res.o];return '<div class="card"><b>'+esc(x.home)+' vs '+esc(x.away)+'</b><div class="k">'+esc(pickName(x))+(x.price?" @"+esc(x.price):"")+" · "+L("ความมั่นใจ ","Confidence ")+L(CONF[x.conf][0],CONF[x.conf][1])+'</div><div class="k">'+
-      (o?o[0]+" "+L(o[1][0],o[1][1])+" · "+L("ผลจริง ","Result ")+x.res.hs+"-"+x.res.as:(x.fid?L("⏳ รอผล","⏳ Pending"):L("ตรวจผลอัตโนมัติไม่ได้ (หาคู่ในโปรแกรมไม่เจอ)","Can't auto-check (fixture not found)")))+'</div></div>'}).join("")
+      (o?o[0]+" "+L(o[1][0],o[1][1])+" · "+L("ผลจริง ","Result ")+x.res.hs+"-"+x.res.as:(x.fid?L("⏳ รอผล","⏳ Pending"):L("ตรวจผลอัตโนมัติไม่ได้ กรอกผล 90 นาทีเองได้","Can't auto-check: enter the 90-minute score")))+'</div>'+(o?'':'<div style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="number" min="0" inputmode="numeric" style="width:56px" aria-label="home goals"> - <input type="number" min="0" inputmode="numeric" style="width:56px" aria-label="away goals"><button data-man="'+esc(x.id)+'">'+L("บันทึกผล","Save")+'</button></div>')+'</div>'}).join("")
     :'<p class="note">'+L('ยังไม่มีรายการ แนบรูปราคาที่หน้า "สแกน" แล้วเลือก "คู่ที่ AI เลือกให้" คำแนะนำจะถูกเก็บที่นี่และตรวจผลให้เองหลังแมตช์จบ','Nothing yet. Scan a price image and choose AI picks; they are stored here and checked automatically after the matches.')+'</p>')+
     (own.length?'<div class="panel"><h2>'+L("ทายสกอร์ของคุณ","Your score predictions")+'</h2><div class="k">'+L("ถูกผล "+oh+" จาก "+own.length+" ("+Math.round(oh/own.length*100)+"%) · ตรงสกอร์ "+oe,"Right result "+oh+" of "+own.length+" ("+Math.round(oh/own.length*100)+"%) · exact "+oe)+'</div></div>':"")+
     '<p class="note">'+L("เก็บไว้ในเครื่องนี้เท่านั้น เป็นสถิติความแม่นของการวิเคราะห์ ไม่ใช่การบันทึกเดิมพันหรือกำไรขาดทุน","Stored on this device only. This tracks the accuracy of the analysis, not bets or profit.")+'</p></div>';
   $("#logbox").innerHTML=h;gradeJr()}
+function jrMissing(){var a=jrGet();return get("mi_bill").filter(function(b){return !b.imp&&!a.some(function(x){return Math.abs(x.t-b.t)<15000})}).slice(0,5)}
+async function jrImport(btn){var list=jrMissing(),n=0;btn.disabled=true;btn.textContent=L("กำลังดึง…","Importing…");
+  try{for(var i=0;i<list.length;i++){var b=list[i],r=await api("/api/extract",{method:"POST",body:JSON.stringify({text:b.text})}),a=jrGet();
+      r.picks.forEach(function(p,j){a.unshift(Object.assign(p,{id:b.id+"-"+j,t:b.t,league:"",fid:null,comp:null,date:null,md:null,res:null}));n++});
+      if(!jrPut(a))break;var bills=get("mi_bill");bills.forEach(function(q){if(q.id===b.id)q.imp=1});put("mi_bill",bills)}
+    toast(L("เพิ่ม "+n+" รายการลงสมุดความแม่น","Added "+n+" picks"))}
+  catch(e){toast(e.message)}drawAcc()}
+$("#logbox").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.id==="imp")return jrImport(b);
+  var id=b.getAttribute("data-man");if(!id)return;var v=b.parentNode.querySelectorAll("input"),hs=parseInt(v[0].value,10),as=parseInt(v[1].value,10);
+  if(!(hs>=0&&as>=0))return toast(L("ใส่สกอร์ให้ครบทั้งสองช่อง","Enter both scores"));
+  var a=jrGet();a.forEach(function(x){if(x.id===id){var o=settle(x,hs,as);if(o)x.res={hs:hs,as:as,o:o}}});jrPut(a);drawAcc()});
 var drawLog0=drawLog;drawLog=function(){if(tab==="acc")return drawAcc();drawLog0()};
 
 /* ===== อันดับทายสกอร์ในห้อง (ใช้ห้องเดิม ทายก่อนแข่ง ล็อกตอนเริ่มเตะ ไม่เกี่ยวกับเงิน) ===== */
