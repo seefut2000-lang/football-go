@@ -78,7 +78,8 @@ const PICKS_RULE='After the analysis, end your reply with ONE final line that be
 function takePicks(raw,ms,fx){
   const i=raw.indexOf('###PICKS'); if(i<0) return {text:raw.trim(),picks:[],failed:true};
   const text=raw.slice(0,i).trim(); let arr;
-  try{const t=raw.slice(i+8);arr=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}catch{return {text,picks:[],failed:true}}
+  try{const t=raw.slice(i+8);arr=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}
+  catch{arr=(raw.slice(i+8).match(/\{[^{}]*\}/g)||[]).map(x=>{try{return JSON.parse(x)}catch{return null}}).filter(Boolean);if(!arr.length)return {text,picks:[],failed:true}}
   if(!Array.isArray(arr)) return {text,picks:[],failed:true};
   const byId=new Map(fx.map(f=>[f.id,f])),SIDES={ah:['home','away'],ou:['over','under'],x12:['home','draw','away']},out=[],seen=new Set();
   for(const o of arr.slice(0,12)){
@@ -94,6 +95,15 @@ function takePicks(raw,ms,fx){
       home:f?f.home:clean(m.home,40),away:f?f.away:clean(m.away,40),league:clean(m.league,40)});
   }
   return {text,picks:out,failed:false};
+}
+// สรุปผลคำแนะนำที่ผ่านมา (จากเครื่องผู้ใช้) รับเฉพาะค่าที่อยู่ในรายการที่กำหนด
+function trackRecord(h){
+  const M=['ah','ou','x12'],S=['home','away','over','under','draw'],C=['low','medium','high'],O=['W','HW','P','HL','L'];
+  const a=(Array.isArray(h)?h:[]).slice(0,100).filter(x=>x&&M.includes(x.market)&&S.includes(x.side)&&C.includes(x.conf)&&O.includes(x.o));
+  if(!a.length) return '';
+  const sum=(label,list)=>{const n=o=>list.filter(x=>x.o===o).length;return list.length?label+': '+list.length+' settled, W '+n('W')+', half-W '+n('HW')+', push '+n('P')+', half-L '+n('HL')+', L '+n('L'):''};
+  return [sum('all',a),...M.map(k=>sum('market '+k,a.filter(x=>x.market===k))),...C.map(k=>sum('confidence '+k,a.filter(x=>x.conf===k))),...S.map(k=>sum('side '+k,a.filter(x=>x.side===k))),
+    'latest (newest first): '+a.slice(0,15).map(x=>[x.market,x.side,String(x.line||'').replace(/[^0-9.\/+-]/g,'').slice(0,12),x.conf,x.o,'score '+(Math.floor(+x.hs)||0)+'-'+(Math.floor(+x.as)||0)].join(' ')).join('; ')].filter(Boolean).join('\n');
 }
 async function llm(system,msgs,mx){
   while(msgs.length&&msgs[0].role!=='user') msgs.shift();
@@ -353,9 +363,13 @@ const server=http.createServer(async(req,res)=>{
         const warn=(st.missing.length?(en?'⚠ Stats could not be loaded for: ':'⚠ ดึงสถิติไม่ได้: ')+st.missing.join(', ')+(en?' (quota may be exceeded, retry in 1 minute)':' (อาจเกินโควตา รอ 1 นาทีแล้วลองใหม่)')+'\n':'')+(st.unknown.length?(en?'⚠ No stats for these leagues: ':'⚠ แอพไม่มีสถิติของลีก: ')+st.unknown.join(', ')+'\n':'');
         const data=ms.map((m,i)=>(i+1)+'. ['+(m.league||'?')+'] '+m.home+' vs '+m.away+' | AH: '+JSON.stringify(m.ah||null)+' | O/U: '+JSON.stringify(m.ou||null)+' | 1X2: '+JSON.stringify(m.x12||null)).join('\n');
         const sys='You are the football analyst inside the Match Insight app. The user attached bookmaker price screenshots (Asian handicap line and water prices, over/under, sometimes 1X2) and wants the matches most worth attention. Choose the best '+n+' matches. Compare what the team stats imply (last-5 form, average goals for/against) with what the prices imply (the handicap line versus the strength gap, the over/under line versus the two teams\' average goals, the water level). For each pick give: the match; the market and side that looks best (handicap side, over/under, or 1X2) with the line and price from the screenshot; confidence (low/medium/high); and 2-3 short reasons that cite the actual numbers. Then, in one line, list the other matches skipped and why. Rules: use only the numbers provided; team names in the screenshot may be Thai, so match them to the stats by meaning; if a team has no stats say so and lower the confidence; the stats cover only the last 5 league matches and ignore injuries, line-ups, rest and motivation, so mention that briefly; bookmaker prices already include the margin, so say plainly when nothing looks like value instead of forcing picks, and return fewer than '+n+' if fewer deserve attention; never promise results or use "sure win" language. Use short sections and bullets. '+PICKS_RULE+(en?'Reply in English.':'ตอบเป็นภาษาไทย กระชับ');
+        const tr=trackRecord(q.history);
+        const learn=tr?'\n\nTrack record of your earlier picks, checked against real results:\n'+tr+'\nBefore choosing, review where you were wrong (market, side, confidence level) and adjust: lower confidence where results have been poor, and do not repeat a weak pattern without a clear reason in the current numbers. With fewer than 30 settled picks treat this as weak evidence. In one or two sentences tell the user what you adjusted, without claiming that accuracy will rise.':'';
         const fxt=st.fx.map(f=>f.id+' | '+f.comp+' | '+f.home+' vs '+f.away+' | '+f.date.slice(0,16)+' UTC').join('\n');
-        const raw=await llm(sys,[{role:'user',text:'Prices read from the screenshot:\n'+data+'\n\nTeam stats (real data from football-data.org, may be missing for some teams):\n'+(st.text||'none available')+'\n\nUpcoming fixtures (id | league | home vs away | kick-off):\n'+(fxt||'none available')}],en?4000:4500);
-        const tp=takePicks(raw,ms,st.fx);
+        const raw=await llm(sys+learn,[{role:'user',text:'Prices read from the screenshot:\n'+data+'\n\nTeam stats (real data from football-data.org, may be missing for some teams):\n'+(st.text||'none available')+'\n\nUpcoming fixtures (id | league | home vs away | kick-off):\n'+(fxt||'none available')}],8000);
+        let tp=takePicks(raw,ms,st.fx);
+        if(tp.failed){try{const again=await llm('Convert the football analysis into its machine-readable pick list only. '+PICKS_RULE,[{role:'user',text:'Matches (numbered):\n'+data+'\n\nFixtures:\n'+fxt+'\n\nAnalysis:\n'+raw}],3000);
+          const t2=takePicks(again,ms,st.fx);if(!t2.failed)tp={text:tp.text,picks:t2.picks,failed:false}}catch(e){console.error('picks retry:',e.message)}}
         return send(200,{text:(warn?warn+'\n':'')+tp.text,picks:tp.picks,picksFailed:tp.failed});
       }
       if(u.pathname==='/api/ai'&&req.method==='POST'){
