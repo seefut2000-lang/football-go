@@ -24,6 +24,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 #fld{position:relative;flex:1;border:2px solid #fff6;border-radius:8px;background:repeating-linear-gradient(90deg,#1d8f48 0 10%,#188041 10% 20%)}
 .side{width:230px;display:flex;flex-direction:column;gap:6px;overflow:auto;font-size:.8rem}.side label{display:flex;justify-content:space-between;align-items:center}.side select,#kick{font:700 .85rem Prompt,system-ui;color:#fff;background:#1d7a46;border:1px solid #fff4;border-radius:8px;padding:5px 10px}
 #mk,#jn{font:700 .8rem Prompt,system-ui;color:#fff;background:#2456a6;border:1px solid #fff4;border-radius:8px;padding:6px 10px;flex:none}#rc{user-select:text;-webkit-user-select:text;border-radius:8px;padding:5px}
+#bot,#fr,#back,#cancel{font:800 1rem Prompt,system-ui;color:#fff;border:1px solid #fff4;border-radius:14px;padding:12px 20px;background:#1d7a46}#fr{background:#2456a6}#back{font-size:.8rem;padding:6px;background:#0008;flex:none}
+#wt{position:fixed;inset:0;z-index:7;display:none;place-items:center;background:#06160d;text-align:center}#code{font-size:3.2rem;font-weight:800;letter-spacing:.2em;color:#ffd23f}
+#mpbox,#mk,#lg{display:none}.mp #mpbox,.mp #mk{display:block}.mp #kick,.mp label[for=x],.mp #oprow{display:none}#lg{color:#ffd23f}
 #kick{background:#d9480f;padding:10px;flex:none}#bench{display:flex;flex-wrap:wrap;gap:4px}
 .pl{font:700 .7rem Prompt,system-ui;color:#fff;background:#071c10d9;border:1px solid #fff6;border-radius:7px;padding:5px 6px;white-space:nowrap}#fld .pl{position:absolute;transform:translate(-50%,-50%)}.pl.on{background:#d9480f}
 #gear{position:fixed;z-index:6;top:8px;left:calc(50% + 42px);font-size:.78rem;padding:5px 12px;border-radius:99px;background:rgba(0,0,0,.55);border:1px solid #fff3}
@@ -41,12 +44,12 @@ body.edit .bt{z-index:8;border:2px dashed #ffd23f}body.edit #ov,body.edit #gear{
 </style></head><body>
 <canvas id="c3"></canvas><canvas id="c"></canvas><div id="jz"></div><div id="jb"><i id="jk"></i></div>
 <div class="bt" id="b1">ยิง</div><div class="bt" id="b2">ส่ง</div><div class="bt" id="b3">ทะลุช่อง</div><div class="bt" id="b4">วิ่งเร็ว</div>
-<div id="ts"><div id="fld"></div><div class="side"><label>ทีมคุณ <select id="tme"></select></label><label>คู่แข่ง <select id="top"></select></label><label>แผน <select id="tfm"></select></label>
-<small>แตะ 2 คนเพื่อสลับตำแหน่ง</small><div id="bench"></div><button id="kick">เล่นกับคอม</button><button id="mk">สร้างห้องเล่นกับเพื่อน</button><div><input id="rc" inputmode="numeric" maxlength="4" placeholder="รหัสห้อง" size="7"> <button id="jn">เข้าห้อง</button></div><small id="ni"></small></div></div><div id="pz"><button id="res">▶ เล่นต่อ</button></div><div id="gear">⚙ ตั้งค่า</div><div id="set"><div class="box"><b>ตั้งค่าปุ่ม</b>
+<div id="ts"><div id="fld"></div><div class="side"><label>ทีมคุณ <select id="tme"></select></label><label id="oprow">คู่แข่ง <select id="top"></select></label><label>แผน <select id="tfm"></select></label>
+<small>แตะ 2 คนเพื่อสลับตำแหน่ง</small><div id="bench"></div><button id="kick">เล่นกับคอม</button><button id="mk">สร้างห้อง</button><div id="mpbox"><input id="rc" inputmode="numeric" maxlength="4" placeholder="รหัสห้อง" size="7"> <button id="jn">เข้าห้อง</button></div><small id="ni"></small><a id="lg" href="/">ล็อกอินใหม่</a><button id="back">← เลือกโหมด</button></div></div><div id="wt"><div class="box"><b>รอเพื่อนเข้าห้อง</b><div id="code">····</div><small id="wi"></small><button id="cancel">ยกเลิก</button></div></div><div id="pz"><button id="res">▶ เล่นต่อ</button></div><div id="gear">⚙ ตั้งค่า</div><div id="set"><div class="box"><b>ตั้งค่าปุ่ม</b>
 <label>ขนาดปุ่ม <input id="sz" type="range" min="50" max="100"></label><label>ความทึบ <input id="op" type="range" min="30" max="100"></label>
 <button id="mvb">ย้ายตำแหน่งปุ่ม</button><button id="rst">คืนค่าเดิม</button><button id="cls">เสร็จ</button></div></div><button id="lock">🔒 ล็อกปุ่ม</button>
 <a id="bk" href="/games.html">← ออก</a>
-<div id="ov"><div class="cd"><h1>⚽ ฟุตบอล 11 ต่อ 11</h1><p id="ot">คุณคุมทีมสีเขียว สลับคุมได้ทุกตัว<br>จอยซ้ายวิ่ง · กดยิงค้างเพื่อชาร์จ แล้วปล่อย · ส่ง/ทะลุช่อง เมื่อมีบอล · สไลด์/บีบบอล/เปลี่ยนตัว เมื่อเสียบอล<br>(คอม: ลูกศรหรือ WASD เดิน, J ยิง (กดค้าง)/แย่ง, K ส่ง/เปลี่ยนตัว, I ทะลุช่อง/บีบบอล, L ลอย, Shift วิ่งเร็ว)</p><p><label>ระดับ <select id="lv"><option value="0">ง่าย</option><option value="1" selected>กลาง</option><option value="2">ยาก</option></select></label> <label>เวลา <select id="mt"><option value="150">2.5 นาที</option><option value="240">4 นาที</option><option value="360">6 นาที</option></select></label></p><button id="go">เริ่มแข่ง</button></div></div>
+<div id="ov"><div class="cd"><h1>⚽ ฟุตบอล 11 ต่อ 11</h1><p id="ot">คุณคุมทีมสีเขียว สลับคุมได้ทุกตัว<br>จอยซ้ายวิ่ง · กดยิงค้างเพื่อชาร์จ แล้วปล่อย · ส่ง/ทะลุช่อง เมื่อมีบอล · สไลด์/บีบบอล/เปลี่ยนตัว เมื่อเสียบอล<br>(คอม: ลูกศรหรือ WASD เดิน, J ยิง (กดค้าง)/แย่ง, K ส่ง/เปลี่ยนตัว, I ทะลุช่อง/บีบบอล, L ลอย, Shift วิ่งเร็ว)</p><p><label>ระดับ <select id="lv"><option value="0">ง่าย</option><option value="1" selected>กลาง</option><option value="2">ยาก</option></select></label> <label>เวลา <select id="mt"><option value="150">2.5 นาที</option><option value="240">4 นาที</option><option value="360">6 นาที</option></select></label></p><div id="modes"><button id="bot">🤖 เล่นกับบอท</button> <button id="fr">👥 เล่นกับเพื่อน</button></div><button id="go" style="display:none"></button></div></div>
 <div id="rot">📱 หมุนจอเป็นแนวนอนเพื่อเล่น</div>
 <script>
 (function(){"use strict";
@@ -82,22 +85,24 @@ function mk(){P=[];for(var t=0;t<2;t++)for(var i=0;i<11;i++){var d=dir(t),f=FM[S
 function reset(kt){P.forEach(function(p){p.x=dir(p.t)<0?M.max(p.hx,2):M.min(p.hx,-2);p.z=p.hz;p.vx=p.vz=0;p.a=dir(p.t)<0?M.PI:0;p.cd=0;p.th=.5;p.sl=0});
   var k=P[kt*11+9];k.x=-.7*dir(kt);k.z=0;B.x=k.x;B.z=0;B.y=0;B.vx=B.vy=B.vz=0;B.hold=k.id;B.last=kt;B.tgt=-1;k.th=.9;S.m="ko";S.t=1.4;use(kt&&H2?1:0);if(kt===cur)ctrl=k.id;use(ME);cam.x=0;cam.z=0}
 function start(){H2=null;cur=0;ctrl=9;SC=[0,0];clock=0;SIDE=1;half=0;LV=LVS[$("lv").value]||LVS[1];MATCH=+$("mt").value||150;
-  if(NET.ws){LV=LVS[1];H2=[null,{ctrl:20,IN:{x:0,y:0,sprint:0},ACT:{shoot:0,pass:0,lob:0,sw:0,thru:0,pw:.5},swc:0}];}S={m:"ko",t:0,run:1,k:0};setTeams();mk();if(ren){G3.forEach(function(a){sc3.remove(a.g)});P.forEach(function(p){G3[p.id]=mkPl(p)})}reset(0);if(H2&&ME){H2[0]=ctx();cur=1;ctrl=20}$("ov").style.display=$("ts").style.display="none"}
+  if(NET.ws){LV=LVS[1];H2=[null,{ctrl:20,IN:{x:0,y:0,sprint:0},ACT:{shoot:0,pass:0,lob:0,sw:0,thru:0,pw:.5},swc:0}];}S={m:"ko",t:0,run:1,k:0};setTeams();mk();if(ren){G3.forEach(function(a){sc3.remove(a.g)});P.forEach(function(p){G3[p.id]=mkPl(p)})}reset(0);if(H2&&ME){H2[0]=ctx();cur=1;ctrl=20}$("ov").style.display=$("ts").style.display=$("wt").style.display="none"}
 function xiDefault(){SEL.xi=TM[SEL.me].p.split(",");SEL.f=TM[SEL.me].f}
 function mine(){return{me:SEL.me,f:SEL.f,xi:SEL.xi}}
 function setTeams(){if(!SEL.xi)xiDefault();var A=NET.ws?NET.A:mine(),O=NET.ws?NET.B:{me:SEL.op,f:TM[SEL.op].f,xi:TM[SEL.op].p.split(",")},a=TM[A.me],b=TM[O.me],k=a.g===b.g?b.a:b.h;
   COL=[[a.h[0],a.h[1],a.h[0]],[k[0],k[1],k[0]]];SF=[A.f,O.f];NM=[A.xi.slice(0,11),O.xi.slice(0,11)];CODE=[a.c,b.c]}
 function okTeam(t){return t&&TM[t.me]&&FM[t.f]&&Array.isArray(t.xi)&&t.xi.length===17}
 function send(o){if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(o))}
-function info(m){$("ni").textContent=m}
-function lost(m){NET.ws=null;S.run=0;S.m="end";$("ts").style.display="none";$("ov").style.display="grid";$("ov").querySelector("h1").textContent="การเชื่อมต่อจบแล้ว";$("ot").textContent=m;$("go").textContent="กลับเมนู";$("go").onclick=function(){location.reload()}}
+function info(m){$("ni").textContent=$("wi").textContent=m}
+function lost(m){NET.ws=null;S.run=0;S.m="end";$("ts").style.display="none";$("ov").style.display="grid";$("modes").style.display="none";$("go").style.display="";$("wt").style.display="none";$("ov").querySelector("h1").textContent="การเชื่อมต่อจบแล้ว";$("ot").textContent=m;$("go").textContent="กลับเมนู";$("go").onclick=function(){location.reload()}}
 function hostGo(){NET.A=mine();start();send({k:"go",A:NET.A,B:NET.B,mt:MATCH})}
-function connect(join){var tk=null;try{tk=localStorage.getItem("tk")}catch(e){}if(!tk)return info("ต้องล็อกอินในหน้าแรกของแอปก่อน");if(NET.ws)return;
+function connect(join){var tk=null;try{tk=localStorage.getItem("tk")}catch(e){}$("lg").style.display="none";if(!tk){$("lg").style.display="block";return info("ต้องล็อกอินก่อน")}if(NET.ws||NET.busy)return;NET.busy=1;info("กำลังตรวจสอบ… (เซิร์ฟเวอร์อาจใช้เวลาตื่น 1 นาที)");
+  fetch("/api/auth/me",{headers:{Authorization:"Bearer "+tk}}).then(function(r){NET.busy=0;if(r.status===401){$("lg").style.display="block";info("การล็อกอินหมดอายุ กรุณาออกจากระบบแล้วล็อกอินใหม่")}else if(!r.ok)info("เซิร์ฟเวอร์ตอบผิดพลาด "+r.status);else open(tk,join)}).catch(function(){NET.busy=0;info("ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่")})}
+function open(tk,join){if(!join){$("code").textContent="····";$("wt").style.display="grid"}
   if(!SEL.xi)xiDefault();var w=NET.ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ball"),ping;info("กำลังเชื่อมต่อ…");
   w.onopen=function(){send({token:tk,join:join,g:"11"});ping=setInterval(function(){send({ping:1})},30000)};
-  w.onclose=function(){clearInterval(ping);if(NET.ws===w){if(S.run)lost("หลุดจากห้อง");else{NET.ws=null;if(!NET.err)info("เชื่อมต่อไม่ได้");NET.err=0}}};
+  w.onclose=function(e){clearInterval(ping);if(NET.ws===w){if(S.run)lost("หลุดจากห้อง");else{NET.ws=null;if(!NET.err)info("เชื่อมต่อห้องไม่ได้ (รหัส "+(e&&e.code)+") ลองกดใหม่อีกครั้ง");NET.err=0}}};
   w.onmessage=function(e){var m=JSON.parse(e.data);
-    if(m.code)info("รหัสห้อง "+m.code+" · รอเพื่อน");
+    if(m.code){$("code").textContent=m.code;info("ส่งรหัสนี้ให้เพื่อน")}
     else if(m.err){NET.err=1;info(m.err)}
     else if(m.left)lost("อีกฝ่ายออกจากห้อง");
     else if(m.start!==undefined){ME=m.start;if(ME)send({k:"hello",T:mine()})}
@@ -203,7 +208,7 @@ function bounds(){if(B.hold>=0){if(P[B.hold].r===0){B.x=cl(B.x,-PL+.1,PL-.1);ret
     else{var g=P[df*11];g.x=e*(PL-6);g.z=0;g.vx=g.vz=0;g.a=M.atan2(0,-e);g.th=.8;g.cd=0;B.x=g.x;B.z=0;B.y=0;B.vx=B.vy=B.vz=0;B.hold=g.id;B.last=df}
     return}
   if(M.abs(B.z)>PW){var sg=B.z>0?1:-1;give(1-B.last,cl(B.x,-PL+3,PL-3),sg*(PW-.3),0,-sg)}}
-function endUI(){var a=SC[ME],b=SC[1-ME];$("ov").style.display="grid";$("ov").querySelector("h1").textContent=a>b?"คุณชนะ! 🏆":a<b?"คุณแพ้":"เสมอกัน";$("ot").innerHTML="คุณ "+a+" - "+b+" คู่แข่ง";$("go").textContent=NET.ws&&ME?"รอเจ้าของห้อง…":"เล่นอีกครั้ง"}
+function endUI(){var a=SC[ME],b=SC[1-ME];$("modes").style.display="none";$("go").style.display="";$("ov").style.display="grid";$("ov").querySelector("h1").textContent=a>b?"คุณชนะ! 🏆":a<b?"คุณแพ้":"เสมอกัน";$("ot").innerHTML="คุณ "+a+" - "+b+" คู่แข่ง";$("go").textContent=NET.ws&&ME?"รอเจ้าของห้อง…":"เล่นอีกครั้ง"}
 function upd(dt){
   if(S.m==="idle"||S.m==="end")return;use(ME);
   S.t-=dt;
@@ -389,6 +394,10 @@ function kin(){IN.sprint=kd.ShiftLeft||kd.ShiftRight?1:0;if(jid>=0)return;var ax
 addEventListener("keydown",function(e){var k=e.code;if(S.m!=="idle"&&!S.run)return;if(S.run&&(k==="Space"||k.indexOf("Arrow")===0))e.preventDefault();if(e.repeat)return;kd[k]=1;if(k==="KeyJ")shootDown();if(k==="KeyK")ACT.pass=1;if(k==="KeyI")pressDown();if(k==="KeyL")ACT.lob=1;if(k==="Space")ACT.sw=1;kin()});
 addEventListener("keyup",function(e){kd[e.code]=0;if(e.code==="KeyJ")shootUp();if(e.code==="KeyI")pressUp();kin()});
 addEventListener("blur",function(){kd={};chg=0;jup();IN.x=IN.y=IN.sprint=IN.press=0});
+function mode(mp){document.body.classList.toggle("mp",mp);info("");$("lg").style.display="none";openTeams()}
+$("bot").onclick=function(){mode(false)};$("fr").onclick=function(){mode(true)};
+$("back").onclick=function(){$("ts").style.display="none";$("ov").style.display="grid";$("modes").style.display="";$("go").style.display="none"};
+$("cancel").onclick=function(){var w=NET.ws;NET.ws=null;if(w)w.close();$("wt").style.display="none";info("")};
 $("go").onclick=function(){if(!NET.ws)openTeams();else if(!ME)hostGo()};
 document.addEventListener("visibilitychange",function(){if(document.hidden&&S.run&&!NET.ws){S.run=0;chg=0;IN.press=IN.sprint=0;$("pz").style.display="grid"}});
 $("res").onclick=function(){$("pz").style.display="none";S.run=1;acc=0};
