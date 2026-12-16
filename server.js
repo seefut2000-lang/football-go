@@ -372,6 +372,16 @@ const server=http.createServer(async(req,res)=>{
           const t2=takePicks(again,ms,st.fx);if(!t2.failed)tp={text:tp.text,picks:t2.picks,failed:false}}catch(e){console.error('picks retry:',e.message)}}
         return send(200,{text:(warn?warn+'\n':'')+tp.text,picks:tp.picks,picksFailed:tp.failed});
       }
+      if(u.pathname==='/api/extract'&&req.method==='POST'){
+        if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่าคีย์ AI'});
+        let b=''; for await(const c of req){b+=c; if(b.length>1e5) return send(413,{error:'ข้อความยาวเกินไป'});}
+        const raw=await llm('Extract only the picks the analyst actually recommended in this football analysis (not skipped matches). Do not invent anything. Reply with a JSON array only: [{"home":"","away":"","market":"ah|ou|x12","side":"home|away|over|under|draw","line":"number or a/b, empty for x12","fav":"home|away|none (team giving the handicap)","price":number or null,"conf":"low|medium|high"}]',[{role:'user',text:String(JSON.parse(b).text||'').slice(0,12000)}],4000);
+        let a; try{a=JSON.parse(raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1))}catch{return send(502,{error:'AI อ่านประวัติไม่สำเร็จ ลองใหม่อีกครั้ง'})}
+        const SIDES={ah:['home','away'],ou:['over','under'],x12:['home','draw','away']};
+        const picks=(Array.isArray(a)?a:[]).slice(0,12).filter(o=>o&&SIDES[o.market]&&SIDES[o.market].includes(o.side)&&o.home&&o.away&&(o.market==='x12'||/\d/.test(String(o.line))))
+          .map(o=>({home:clean(o.home,40),away:clean(o.away,40),market:o.market,side:o.side,line:clean(o.line||'',12),fav:['home','away'].includes(o.fav)?o.fav:'none',price:+o.price||null,conf:['low','medium','high'].includes(o.conf)?o.conf:'medium'}));
+        return send(200,{picks});
+      }
       if(u.pathname==='/api/ai'&&req.method==='POST'){
         if(!AK&&!GK) return send(400,{error:'ยังไม่ได้ตั้งค่า GEMINI_API_KEY หรือ ANTHROPIC_API_KEY สำหรับผู้ช่วย AI'});
         let b=''; for await(const c of req){b+=c; if(b.length>2e5) return send(413,{error:'ข้อความยาวเกินไป'});}
