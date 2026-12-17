@@ -119,15 +119,16 @@ function ranks(k){var a=Object.keys(C.sc).map(function(x){return[x,C.sc[x][k]]})
 function label(x){if(x==='me')return'<b>'+esc(C.name)+'</b>';var p=x.split('|');return esc(p[1])+' ('+TM[p[0]].c+')'}
 function table(){return TM.map(function(t,i){return i}).sort(function(a,b){return C.tb[b].pt-C.tb[a].pt||C.tb[b].gd-C.tb[a].gd})}
 function hub(note){
-  if(!C)return create();if(!C.look){C.look=Object.assign({},LOOK);C.lg='BASE'}if(C.wage==null){C.wage=5;C.yrs=2;C.money=0;C.caps=0;C.ig=0;C.tm=C.s.m;C.fit=100;C.inj=0;C.talk=0}if(C.offers)return summary(note);
+  if(!C)return create();if(!C.look){C.look=Object.assign({},LOOK);C.lg='BASE'}if(C.wage==null){C.wage=5;C.yrs=2;C.money=0;C.caps=0;C.ig=0;C.tm=C.s.m;C.fit=100;C.inj=0;C.talk=0}if(C.done)return retired();if(C.offers)return summary(note);
   var o=C.ev&&C.ev.t==='cup'?C.ev.o:opp(),body;
   if(tab===1)body='แต้มฝึก <b>'+C.pts+'</b> (แตะเพื่ออัป)<br>'+Object.keys(SK).map(function(k){return'<button data-k="'+k+'">'+SK[k]+' '+C.sk[k]+'</button>'}).join('');
   else if(tab===2)body='<table>'+row(['ทีม','แข่ง','ช/ส/พ','ได้เสีย','แต้ม'])+table().map(function(i){var x=C.tb[i];return row([i===C.team?'<b>'+TM[i].n+'</b>':TM[i].n,x.p,x.w+'/'+x.d+'/'+x.l,x.gd,x.pt])}).join('')+'</table><table>'+row(['ดาวซัลโว','ประตู'])+ranks(0).slice(0,5).map(function(e){return row([label(e[0]),e[1]])}).join('')+'</table>';
-  else if(tab===3)body='อาชีพ: '+C.cm+' นัด '+C.cg+' ประตู '+C.ca+' แอสซิสต์<br>ตู้รางวัล: '+(C.cups.join('<br>')||'ยังว่าง')+'<table>'+C.hist.map(function(h){return row(h)}).join('')+'</table><button id="nw">ลบอาชีพนี้</button>';
+  else if(tab===3)body='อาชีพ: '+C.cm+' นัด '+C.cg+' ประตู '+C.ca+' แอสซิสต์<br>ตู้รางวัล: '+(C.cups.join('<br>')||'ยังว่าง')+'<table>'+C.hist.map(function(h){return row(h)}).join('')+'</table><button id="nw">ลบอาชีพนี้</button><div id="lgb"></div>';
   else if(tab===4)body=lookForm();
   else body='อายุ '+C.age+' · พลังรวม <b>'+ovr()+'</b> · ค่าตัว €'+value()+' ล้าน<br>สถานะ: <b>'+role()+'</b> (ความไว้ใจโค้ช '+C.trust+'/100)<br>ฤดูกาลนี้: '+C.s.m+' นัด '+C.s.g+' ประตู '+C.s.a+' แอสซิสต์ เฉลี่ย '+avg().toFixed(2)+'<br>📰 '+C.news.slice(0,4).join('<br>📰 ')+'<br>ความฟิต '+C.fit+'% · ค่าเหนื่อย €'+C.wage+'k/สัปดาห์ (เหลือ '+C.yrs+' ปี) · เงินสะสม €'+C.money+'k · ทีมชาติ '+C.caps+' นัด '+C.ig+' ประตู<br>'+actions(o)+'<br>ระดับ <select id="clv">'+$('lv').innerHTML+'</select> เวลา <select id="cmt">'+$('mt').innerHTML+'</select>';
   show((note?'<p>'+note+'</p>':'')+'<div class="grid"><div class="card"><div class="ovr">'+ovr()+'</div>'+face(110)+'<h3>'+esc(C.name)+'</h3>'+esc(TM[C.team].n)+'<br>'+(POS[C.i]?POS[C.i][0]:'นักเตะ')+' · '+C.age+' ปี'+Object.keys(SK).map(function(k){return'<div class="bar">'+SK[k]+'<span><i style="display:block;width:'+C.sk[k]+'%"></i></span>'+C.sk[k]+'</div>'}).join('')+'</div><div>'+['ภาพรวม','ฝึกซ้อม','ตารางลีก','ประวัติ','แต่งตัว'].map(function(n,i){return'<button data-t="'+i+'"'+(i===tab?' class="on"':'')+'>'+n+'</button>'}).join('')+'<h3>ฤดูกาล '+C.season+' · สัปดาห์ '+(C.round+1)+'/'+ROUNDS()+'</h3>'+body+'</div></div>');
   mount3d();
+  if($('lgb'))LEGEND.board($('lgb'));
   each('[data-l]',function(e){var k=e.getAttribute('data-l');e.value=C.look[k]!=null?C.look[k]:'0';e.onchange=function(){C.look[k]=k==='no'?String(cl(+e.value||9,1,99)):e.value;save();hub()}});
   each('[data-r]',function(e){e.onclick=function(){randLook();save();hub()}});
   each('[data-t]',function(e){e.onclick=function(){tab=+e.getAttribute('data-t');hub()}});
@@ -178,7 +179,7 @@ function finish(r,wait){
   var note='ผล '+r.gf+'-'+r.ga+' · คะแนนคุณ <b>'+r.rating.toFixed(1)+'</b> · '+r.g+' ประตู '+r.a+' แอสซิสต์ · แต้มฝึก +'+pts;
   tab=0;setTimeout(function(){hub(note)},wait)}
 function endSeason(){
-  var s=C.s,av=avg(),w=[],pos=table().indexOf(C.team)+1;
+  C.peak=Math.max(C.peak||0,ovr());var s=C.s,av=avg(),w=[],pos=table().indexOf(C.team)+1;
   if(pos===1)w.push('🏆 แชมป์ลีก');
   if(s.g&&ranks(0)[0][0]==='me')w.push('👟 ดาวซัลโวสูงสุด');
   if(s.a&&ranks(1)[0][0]==='me')w.push('🎯 ราชาแอสซิสต์');
@@ -193,8 +194,10 @@ function endSeason(){
   C.awards=w;C.offers=[C.team].concat(others_.slice(0,av>=7.5?3:av>=6.8?2:av<6?1:0));if(av<6)C.offers=others_.slice(0,1)}
 function summary(note){
   var h=C.hist[C.hist.length-1];
-  show((note?'<p>'+note+'</p>':'')+'<h2>สรุปฤดูกาล '+C.season+'</h2>'+h.slice(1).join(' · ')+'<h3>รางวัลส่วนตัว</h3>'+(C.awards.join('<br>')||'ปีนี้ยังไม่ได้รางวัล')+'<h3>ข้อเสนอสัญญา</h3>'+C.offers.map(function(i){return'<button data-o="'+i+'">'+(i===C.team?'ต่อสัญญากับ ':'ย้ายไป ')+TM[i].n+'</button>'}).join(''));
+  show((note?'<p>'+note+'</p>':'')+'<h2>สรุปฤดูกาล '+C.season+'</h2>'+h.slice(1).join(' · ')+'<h3>รางวัลส่วนตัว</h3>'+(C.awards.join('<br>')||'ปีนี้ยังไม่ได้รางวัล')+''+(C.age>=38?'<p>อายุ '+C.age+' แล้ว ถึงเวลาอำลาสนาม</p>':'<h3>ข้อเสนอสัญญา</h3>')+(C.age>=38?[]:C.offers).map(function(i){return'<button data-o="'+i+'">'+(i===C.team?'ต่อสัญญากับ ':'ย้ายไป ')+TM[i].n+'</button>'}).join('')+(C.age>=32?'<br><button id="rt">แขวนสตั๊ด</button>':''));
+  if($('rt'))$('rt').onclick=function(){if(C.age<38&&this.textContent==='แขวนสตั๊ด'){this.textContent='แตะอีกครั้งเพื่อยืนยันการเลิกเล่น';return}C.done=1;C.cid=Date.now().toString(36)+(R()*1e6|0).toString(36);C.peak=Math.max(C.peak||0,ovr());save();retired()};
   each('[data-o]',function(e){e.onclick=function(){var t=+e.getAttribute('data-o');if(t===C.team&&C.yrs>0)next(t);else deal(t,Math.max(5,Math.round(value()*(.8+avg()/20))),0)}})}
+function retired(){show(LEGEND.html(C)+'<button id="nc" class="go">ปั้นนักเตะคนใหม่</button>');$('nc').onclick=create;LEGEND.mount(C,$('lgb'),$('lgmsg'))}
 function deal(t,w,tries){
   show('<h2>เจรจาสัญญากับ '+TM[t].n+'</h2>เสนอค่าเหนื่อย €'+w+'k/สัปดาห์<br><button id="d1" class="go">เซ็น 1 ปี</button><button id="d3" class="go">เซ็น 3 ปี</button>'+(tries<2?'<button id="dm">ขอเพิ่ม 20%</button>':''));
   [1,3].forEach(function(y){$('d'+y).onclick=function(){C.wage=w;C.yrs=y;next(t)}});
