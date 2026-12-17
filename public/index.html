@@ -1050,5 +1050,5 @@ i.face{flex:none;display:inline-block;width:34px;height:34px;border-radius:50%;b
     if(v){vs[cur]=v.dataset.vs;drawBoard()}if(m)send(m.dataset.em)});
 })();
 </script>
-</body>
+<script>new MutationObserver(function(){document.querySelectorAll("button.ai[data-h]:not([data-x])").forEach(function(b){b.dataset.x=1;var r=/^(arsenal|liverpool|man city|manchester city|real madrid|barcelona|fc barcelona|barça)( fc)?$/i;if(!r.test(b.dataset.h)||!r.test(b.dataset.a))return;var a=document.createElement("button");a.textContent="🎮 เล่นคู่นี้";a.onclick=function(e){e.stopPropagation();location.href="/football11.html?h="+encodeURIComponent(b.dataset.h)+"&a="+encodeURIComponent(b.dataset.a)};b.parentNode.appendChild(a)})}).observe(document.body,{childList:true,subtree:true});</script></body>
 </html>

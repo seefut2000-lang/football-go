@@ -503,6 +503,9 @@ function mark0(){P.concat([B,cam]).forEach(function(o){o.ox=o.x;o.oy=o.y;o.oz=o.
 function draw(a){var bk=[];P.concat([B,cam]).forEach(function(o){["x","y","z"].forEach(function(k){var v=o[k],u=o["o"+k];if(u!==undefined&&M.abs(v-u)<2){bk.push([o,k,v]);o[k]=u+(v-u)*a}})});render();bk.forEach(function(b){b[0][b[1]]=b[2]})}
 var last=0,acc=0;function loop(t){requestAnimationFrame(loop);var dt=M.min(.05,(t-last)/1000||0);last=t;RD=dt;if(S.run&&!(NET.ws&&ME)){acc+=dt;while(acc>=1/60){mark0();upd(1/60);acc-=1/60}}netStep(dt,t);lens(dt);record(dt);crowdSnd();if(replaying())playRep();else draw(S.run&&!(NET.ws&&ME)?M.min(1,acc*60):1)}
 LV=LVS[1];mk();reset(0);try{mkWorld()}catch(e){ren=null}S.m="idle";requestAnimationFrame(loop);
+(function(){var q=new URLSearchParams(location.search),A={"manchester city":"MCI","man city":"MCI","manchester united":"MUN","man united":"-","real madrid":"RMA","fc barcelona":"BAR","barça":"BAR"};
+function f(n){n=(n||"").toLowerCase();if(!n)return -1;var c=A[n];for(var i=0;i<TM.length;i++)if(TM[i].c===(c||n.slice(0,3).toUpperCase()))return i;return -1}
+var h=f(q.get("h")),a=f(q.get("a"));if(h>=0&&a>=0){SEL.me=h;SEL.op=a;SEL.xi=null}else if(q.get("h"))alert("เกมยังไม่มีทีมของคู่นี้")})();
 window.G={start:start,upd:upd,render:render,P:function(){return P},B:function(){return B},S:function(){return S},SC:function(){return SC},IN:IN,ACT:ACT};
 })();
-</script></body></html>
+</script><script src="/extras11.js"></script></body></html>
