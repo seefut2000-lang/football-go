@@ -6,6 +6,7 @@ module.exports=(server,userOf,cup)=>{
     s.write(Buffer.concat([n<126?Buffer.from([129,n]):Buffer.from([129,126,n>>8,n&255]),d]))};
   server.on('upgrade',(req,s)=>{
     const key=req.headers['sec-websocket-key'];
+    if(req.url==='/squad')return;
     if(req.url!=='/ball'||!key)return s.destroy();
     s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+
       crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');

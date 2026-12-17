@@ -503,6 +503,7 @@ const server=http.createServer(async(req,res)=>{
     fs.readFile(f,(e,d)=>e?send(404,'not found','text/plain'):send(200,d,MIME[path.extname(f)]||'application/octet-stream'));
   }catch(e){send(e.code>=400&&e.code<600?e.code:500,{error:e.message})}
 });
+require('./squad')(server,t=>authUser({headers:{authorization:'Bearer '+t}}));
 require('./ball')(server,t=>authUser({headers:{authorization:'Bearer '+t}}),cup);
 (async()=>{
   if(SB){
