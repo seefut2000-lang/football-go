@@ -173,6 +173,7 @@ async function news(){
 
 // ===== ห้องแฟนตาซีกับเพื่อน (เก็บเป็นไฟล์ JSON; ตั้ง DATA_DIR ชี้ไปที่ดิสก์ถาวรถ้าอยากให้ข้อมูลไม่หาย) =====
 const crypto=require('crypto');
+const cup=require('./cup');
 const DATA_DIR=process.env.DATA_DIR||path.join(__dirname,'data'),RF=path.join(DATA_DIR,'rooms.json');
 const MAX_ROOMS=500,MAX_MEMBERS=30,MAX_PREDS=150,FORMS=['4-3-3','4-4-2','3-5-2'];
 // ทายสกอร์: ตรงสกอร์ 3 แต้ม ถูกผล (ชนะ/เสมอ/แพ้) 1 แต้ม
@@ -342,6 +343,7 @@ const server=http.createServer(async(req,res)=>{
       }
       const au=authUser(req); if(!au) return send(401,{error:'กรุณาเข้าสู่ระบบก่อน'});
       if(u.pathname==='/api/game'&&req.method==='POST') return send(200,await game(au,await readJson(req)));
+      if(u.pathname==='/api/cup'&&req.method==='POST') return send(200,cup.api(au,await readJson(req)));
       if(u.pathname==='/api/status') return send(200,{football:!!FD,vision:!!(AK||GK)});
       if(u.pathname==='/api/photo') return send(200,{img:await photoOf(u.searchParams.get('n'))});
       if(u.pathname==='/api/news') return send(200,{items:await news()});
@@ -474,7 +476,7 @@ const server=http.createServer(async(req,res)=>{
     fs.readFile(f,(e,d)=>e?send(404,'not found','text/plain'):send(200,d,MIME[path.extname(f)]||'application/octet-stream'));
   }catch(e){send(e.code>=400&&e.code<600?e.code:500,{error:e.message})}
 });
-require('./ball')(server,t=>authUser({headers:{authorization:'Bearer '+t}}));
+require('./ball')(server,t=>authUser({headers:{authorization:'Bearer '+t}}),cup);
 (async()=>{
   if(SB){
     // โหลดไม่สำเร็จ = ไม่เปิดเซิร์ฟเวอร์ กันข้อมูลว่างไปเขียนทับของจริง
