@@ -105,6 +105,11 @@ function TN(i){return['ทีมเล็ก','ทีมกลาง','ทีม
 function match(a,b){var x=goals(a,b),y=goals(b,a);if(x===y&&R()<.4){if(R()<.5+(tier(a)-tier(b))*.2)x++;else y++}return[x,y]}
 /* สุ่มสถานการณ์นำ/ตาม ก่อนลงเล่น (เริ่มครึ่งหลัง) */
 function scene(o){if(R()>=.55)return null;var d=tier(C.team)-tier(o),lead=R()<.5+d*.2,n=d&&R()<.25?2:1;return lead?[n,0]:[0,n]}
+/* ภารกิจก่อนแข่ง: สุ่มครั้งเดียวต่อนัดแล้วจำไว้ รีเฟรชเพื่อสุ่มใหม่ไม่ได้ */
+function mission(o){var k=C.season+'.'+C.tm+'.'+(C.ev&&C.ev.t==='cup'?C.ev.n:'L');if(!C.ms||C.ms.k!==k){C.ms={k:k,sc:scene(o)};save()}return C.ms.sc}
+function reward(s){return s[1]?30*s[1]:15}
+function mtext(s){return(s[1]?'ตามอยู่ '+s[0]+'-'+s[1]+' พลิกชนะให้ได้':'นำอยู่ '+s[0]+'-'+s[1]+' ชนะโดยห้ามเสียประตู')+' (+'+reward(s)+')'}
+function check(s,x){if(s&&x.gf>x.ga&&(s[1]||!x.ga)){C.mb=(C.mb||0)+reward(s);news('🎯 ภารกิจสำเร็จ! โบนัสตำนาน +'+reward(s))}}
 function goals(a,b){var l=1.35+(str(a)-str(b))*.11,n=0,p=R(),q=Math.exp(-cl(l,.4,2.8)),c=q;while(p>c&&n<7){n++;q*=cl(l,.4,2.8)/n;c+=q}return n}
 function others(){sched()[C.round].forEach(function(m){var a=m[0],b=m[1];if(a<0||b<0||a===C.team||b===C.team)return;var s_=match(a,b),x=s_[0],y=s_[1];rec(a,x,y);rec(b,y,x);credit(a,x);credit(b,y)})}
 function opp(){var o=-1;if(C.round<ROUNDS())sched()[C.round].forEach(function(m){if(m[0]===C.team)o=m[1];if(m[1]===C.team)o=m[0]});return o}
@@ -145,7 +150,7 @@ function hub(note){
   var cup=C.ev&&C.ev.t==='cup',end=cup?cupDone:finish;
   act('g1',function(){box.style.display='none';var xi=TM[C.team].p.split(','),j=xi.indexOf(C.name);if(j>=0&&j!==C.i)xi[j]=xi[C.i];xi[C.i]=C.name;
     var k={},low=C.fit<60?4:0;for(var n in C.sk)k[n]=C.sk[n]-low;
-    G.pro({me:C.team,op:o,f:'4-2-3-1',xi:xi},{i:C.i,sk:k,tier:[tier(C.team),tier(o)],sc:scene(o),g:0,a:0,ask:0,from:C.trust<45?60:0,look:C.look,done:function(x){end(x,1500)}})});
+    G.pro({me:C.team,op:o,f:'4-2-3-1',xi:xi},{i:C.i,sk:k,tier:[tier(C.team),tier(o)],sc:mission(o),g:0,a:0,ask:0,from:C.trust<45?60:0,look:C.look,done:function(x){check(C.ms.sc,x);end(x,1500)}})});
   act('g2',function(){end(sim(o),0)});
   act('rest',function(){if(cup){C.cupOut=R()<.5;C.ev=null;save();hub(C.cupOut?'ทีมตกรอบบอลถ้วยโดยไม่มีคุณ':'ทีมผ่านเข้ารอบโดยไม่มีคุณ')}else sit()});
   act('t1',function(){talk(avg()>=7?[12,'โค้ช: “ฟอร์มแบบนี้ ได้โอกาสแน่”']:[-8,'โค้ช: “ไปทำผลงานให้ได้ก่อน”'])});
@@ -157,7 +162,7 @@ function actions(o){
   if(C.ev&&C.ev.t==='nat')return'<h3>🌏 ติดทีมชาติ! เจอ '+C.ev.o+'</h3>จะเล่นแบบไหน '+['เล่นเพื่อทีม','กล้าเลี้ยงกล้ายิง','เน้นปลอดภัย'].map(function(n,i){return'<button data-n="'+i+'">'+n+'</button>'}).join('');
   var cup=C.ev&&C.ev.t==='cup',h=cup?'<h3>🏆 บอลถ้วย '+['รอบ 16 ทีม','รอบ 8 ทีม','รอบรองชนะเลิศ','รอบชิง'][C.ev.n]+'</h3>':'';
   if(C.inj)return h+'🚑 บาดเจ็บ อีก '+C.inj+' นัด<br><button id="rest">พักรักษาตัว</button>';
-  return h+'<button id="g1" class="go">▶ ลงเล่นพบ '+TM[o].n+' ('+TN(o)+')'+(C.trust<45?' (สำรอง นาที 60)':'')+'</button><button id="g2">จำลองนัดนี้</button><button id="rest">ขอพัก</button><br>'+(C.talk?'คุยกับโค้ชได้อีกใน '+C.talk+' นัด':'คุยกับโค้ช: <button id="t1">ขอเป็นตัวจริง</button><button id="t2">ขอคำแนะนำ</button><button id="t3">สัญญาว่าจะยิง</button>')+'<br><button id="pt">จ้างเทรนเนอร์ €40k</button>'}
+  var m=mission(o);return h+(m?'<p>🎯 ภารกิจ (เมื่อกดลงเล่น): <b>'+mtext(m)+'</b></p>':'')+'<button id="g1" class="go">▶ ลงเล่นพบ '+TM[o].n+' ('+TN(o)+')'+(C.trust<45?' (สำรอง นาที 60)':'')+'</button><button id="g2">จำลองนัดนี้</button><button id="rest">ขอพัก</button><br>'+(C.talk?'คุยกับโค้ชได้อีกใน '+C.talk+' นัด':'คุยกับโค้ช: <button id="t1">ขอเป็นตัวจริง</button><button id="t2">ขอคำแนะนำ</button><button id="t3">สัญญาว่าจะยิง</button>')+'<br><button id="pt">จ้างเทรนเนอร์ €40k</button>'}
 function talk(x){C.trust=cl(C.trust+x[0],0,100);C.talk=3;save();hub(x[1])}
 function sim(o){var s_=match(C.team,o),gf=s_[0],ga=s_[1],m=C.trust<45?.35:1,q=(ovr()-55)/30*(C.fit<60?.7:1),g=0,a=0;
   for(var i=0;i<gf;i++){var x=R();if(x<POS_(1)*m*q)g++;else if(x<(POS_(1)+POS_(2))*m*q)a++}
@@ -171,7 +176,7 @@ function week(){C.tm++;C.money+=C.wage;C.fit=Math.min(100,C.fit+12);if(C.talk)C.
 function sit(){var o=opp(),s_=match(C.team,o),x=s_[0],y=s_[1];rec(C.team,x,y);rec(o,y,x);credit(C.team,x);credit(o,y);others();if(C.inj)C.inj--;C.fit=Math.min(100,C.fit+30);week();tab=0;hub('ทีม '+x+'-'+y+' โดยไม่มีคุณ')}
 function cupDone(x,wait){var n=C.ev.n,win=x.gf>x.ga||x.gf===x.ga&&R()<.5;C.ev=null;C.cm++;C.cg+=x.g;C.ca+=x.a;C.pts+=1+x.g;C.cupOut=!win;wear();
   var t='บอลถ้วย '+x.gf+'-'+x.ga+(x.gf===x.ga?(win?' ชนะจุดโทษ':' แพ้จุดโทษ'):'')+' · คะแนน '+x.rating.toFixed(1);
-  if(win&&n===3){C.cups.push('🏆 แชมป์บอลถ้วย (ฤดูกาล '+C.season+')');t+=' · คุณคือแชมป์บอลถ้วย!'}news(t);save();setTimeout(function(){hub(t)},wait)}
+  if(win&&n===3){C.cups.push('🏆 แชมป์บอลถ้วย'+(tier(C.team)<0?' ⭐ทีมเล็ก x2':'')+' (ฤดูกาล '+C.season+')');t+=' · คุณคือแชมป์บอลถ้วย!'}news(t);save();setTimeout(function(){hub(t)},wait)}
 function national(k){var q=(ovr()-60)/40,g=R()<q*[.25,.55,.1][k]?1:0,bad=R()<[.15,.3,.05][k],t='ทีมชาติ: '+(g?'คุณทำประตูได้!':bad?'คุณเล่นพลาดจนโดนวิจารณ์':'จบเกมแบบเรียบ ๆ');
   C.caps++;C.ig+=g;C.trust=cl(C.trust+(g?8:bad?-6:2),0,100);C.ev=null;wear();news(t);save();hub(t)}
 function POS_(k){return(POS[C.i]||[0,C.i>6?.25:.08,.15])[k]}
@@ -194,7 +199,7 @@ function endSeason(){
   if(av>=7.3)w.push('📋 ติดทีมยอดเยี่ยมแห่งฤดูกาล');
   if(av>=7.8&&s.g+s.a>=L()*.6)w.push('👑 นักเตะยอดเยี่ยมแห่งปี');
   if(s.motm>=L()/5)w.push('🔥 แมนออฟเดอะแมตช์ '+s.motm+' ครั้ง');
-  w.forEach(function(x){C.cups.push(x+' (ฤดูกาล '+C.season+')')});
+  w.forEach(function(x){C.cups.push(x+(tier(C.team)<0&&x.indexOf('แชมป์ลีก')>=0?' ⭐ทีมเล็ก x2':'')+' (ฤดูกาล '+C.season+')')});
   C.hist.push(['ฤดูกาล '+C.season,TM[C.team].c+' อันดับ '+pos,s.g+' ประตู '+s.a+' แอสซิสต์',avg().toFixed(2)]);C.yrs--;av=avg();
   var others_=ids().sort(function(){return R()-.5});
   C.awards=w;C.offers=[C.team].concat(others_.slice(0,av>=7.5?3:av>=6.8?2:av<6?1:0));if(av<6)C.offers=others_.slice(0,1)}
