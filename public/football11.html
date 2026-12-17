@@ -702,24 +702,43 @@ if(/[?&]squad/.test(location.search))(function(){
   var W_=null,R_=null,me=0,H={},host=false,on=false,sent=0,T=0,msgs=[];
   var L={skin:"#e2ab83",hair:"quiff",hc:"#2a1b10",boot:"#e8ff2a",no:9,acc:"0"};try{Object.assign(L,JSON.parse(localStorage.getItem("fg_look")))}catch(e){}
   var box=document.createElement("div");box.id="sq";document.body.appendChild(box);
-  var css=document.createElement("style");css.textContent="#sq{position:fixed;inset:0;z-index:40;overflow:auto;touch-action:pan-y;background:repeating-linear-gradient(90deg,#0b3d22 0 60px,#0d4727 60px 120px);color:#fff;font:14px Prompt,system-ui,sans-serif;padding:calc(10px + env(safe-area-inset-top,0px)) 10px}#sq .g{display:flex;flex-wrap:wrap;gap:8px;max-width:900px;margin:auto}#sq .c{background:#05120ae6;border:1px solid #5ef2ff55;border-radius:10px;padding:10px;flex:1 1 220px}#sq button,#sq select,#sq input{font:inherit;padding:6px 10px;border-radius:6px;border:1px solid #5ef2ff;background:#0a2416;color:#fff;margin:2px}#sq .go{background:#ffd23f;color:#111;font-weight:700}#sq .s{display:flex;justify-content:space-between;border-bottom:1px solid #fff2;padding:2px 0}#sq .me{color:#ffd23f}#sq input[type=color]{width:44px;height:32px;padding:2px}";document.head.appendChild(css);
+  var css=document.createElement("style");css.textContent=`
+#sq{position:fixed;inset:0;z-index:40;overflow:auto;touch-action:pan-y;background:radial-gradient(ellipse at 50% -10%,#2f8a55 0,transparent 55%),repeating-linear-gradient(90deg,#0b3a21 0 9vw,#0d4226 9vw 18vw);color:#fff;font:15px Prompt,system-ui,sans-serif;padding:env(safe-area-inset-top,0px) 16px 24px}
+#sq *{box-sizing:border-box}#sq .w{max-width:1100px;margin:auto}
+#sq header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}#sq h1{margin:0;font-size:clamp(22px,4vw,34px);font-style:italic;font-weight:800}
+#sq a,#sq .lk{color:#fff;text-decoration:none;border:1px solid #fff5;border-radius:99px;padding:8px 16px;background:#0005}
+#sq .home{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:4vh}
+#sq .c{background:#04150dee;border:1px solid #ffffff1f;border-radius:16px;padding:18px;box-shadow:0 12px 32px #0006}#sq h2{margin:0 0 10px;font-size:19px}#sq p{color:#b9d8c6;margin:0 0 14px}
+#sq button,#sq input,#sq select{font:600 15px Prompt,system-ui,sans-serif;min-height:44px;border-radius:10px;border:1px solid #ffffff38;background:#123d29;color:#fff;padding:8px 14px}
+#sq button{cursor:pointer}#sq button:hover{filter:brightness(1.25)}#sq :focus-visible{outline:2px solid #5ef2ff}
+#sq .go{background:#ffd23f;border:0;color:#14210f;font-weight:800;font-size:18px;box-shadow:0 4px 0 #a9840e}#sq .full{width:100%}
+#sq .code{width:100%;text-align:center;font-size:30px;letter-spacing:.4em;margin-bottom:12px}
+#sq .room{display:grid;grid-template-columns:270px 1fr 1fr;gap:12px;align-items:start}@media(max-width:900px){#sq .room{grid-template-columns:1fr 1fr}#sq .room>.me0{grid-column:1/-1}}@media(max-width:560px){#sq .room{grid-template-columns:1fr}}
+#sq .t0{border-top:5px solid #ff5d5d}#sq .t1{border-top:5px solid #4db4ff}
+#sq .s{display:flex;gap:10px;padding:5px 8px;border-radius:8px}#sq .s:nth-child(odd){background:#ffffff0a}#sq .s b{width:36px;color:#8fb8a1}#sq .s.me{background:#ffd23f2b;color:#ffd23f}#sq .ai{color:#6f9581}
+#sq .row{display:flex;gap:8px;margin-top:10px}#sq .row>*{flex:1;min-width:0}
+#sq .sw{display:flex;align-items:center;gap:6px;margin:8px 0}#sq .sw span{width:42px;color:#b9d8c6}#sq .sw button{width:30px;min-height:30px;height:30px;padding:0;border-radius:50%}#sq .sw button.on{border:3px solid #5ef2ff}
+#sq .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px}#sq .big{font:800 34px Prompt,system-ui;letter-spacing:.2em;color:#ffd23f}`;document.head.appendChild(css);
   function $q(i){return document.getElementById(i)}
   function E(t){return String(t).replace(/[&<>"]/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
   function tx(o){if(W_&&W_.readyState===1)W_.send(JSON.stringify(o))}
   function avatar(){var t=TM[0],h=L.hair;return'<svg viewBox="0 0 100 150" width="120" style="display:block;margin:auto"><circle cx="50" cy="30" r="'+(h==="afro"?30:21)+'" fill="'+(h==="afro"?L.hc:L.skin)+'"/><circle cx="50" cy="34" r="20" fill="'+L.skin+'"/>'+(h==="buzz"?"":'<path d="M29 30q3-24 21-22t21 22q-21-14-42 0" fill="'+L.hc+'"/>')+(h==="beard"?'<path d="M33 40q17 26 34 0q-17 10-34 0" fill="'+L.hc+'"/>':"")+'<path d="M22 62h56l8 22-13 4v16H27V88l-13-4z" fill="'+t.h[0]+'"/><text x="50" y="90" text-anchor="middle" font-size="22" font-weight="900" fill="'+t.h[1]+'">'+(+L.no||9)+'</text><path d="M29 104h42v16H29z" fill="'+t.h[1]+'"/><path d="M33 120h11v20H33zM56 120h11v20H56z" fill="'+L.skin+'"/><path d="M29 138h17v9H29zM54 138h17v9H54z" fill="'+L.boot+'"/></svg>'}
-  function team(t){var s="";for(var i=0;i<11;i++){var p=R_.players.filter(function(q){return q.slot===t*11+i})[0];s+='<div class="s'+(p&&p.uid===me?" me":"")+'"><span>'+(i?i+1:"ประตู")+'</span><span>'+(p?E(p.name)+(p.uid===R_.host?" 👑":""):'<small style="opacity:.5">AI</small>')+"</span></div>"}return'<div class="c"><b>ทีม '+E(TM[t].n)+'</b>'+s+'<button data-j="'+t+'">ย้ายมาทีมนี้</button><button data-j="'+t+'" data-g="1">เป็นประตู</button></div>'}
-  function draw(){if(on)return;var h="<div class=g>";
-    if(!R_)h+='<div class="c"><h2>สนาม 11 ต่อ 11</h2><button class="go" id="mk">สร้างห้อง</button> <input id="rc" inputmode="numeric" maxlength="4" placeholder="รหัสห้อง" size="7"><button id="jn">เข้าห้อง</button><p>'+E(msgs[0]||"")+'</p><a style="color:#5ef2ff" href="/games.html">กลับ</a></div>';
-    else{function col(k,n){return n+'<input type="color" data-l="'+k+'" value="'+L[k]+'"> '}
-      h+='<div class="c">'+avatar()+col("skin","ผิว")+col("hc","ผม")+col("boot","สตั๊ด")+'<br><select data-l="hair">'+[["","ผมสั้น"],["buzz","สกินเฮด"],["quiff","เสยตั้ง"],["fringe","หน้าม้า"],["bun","มัดจุก"],["afro","แอฟโฟร"],["beard","เครา"]].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===L.hair?" selected":"")+">"+o[1]+"</option>"}).join("")+'</select> เบอร์ <input data-l="no" type="number" min="1" max="99" style="width:60px" value="'+(+L.no||9)+'"></div>'+team(0)+team(1)+'<div class="c" style="flex-basis:100%"><b>ห้อง '+R_.code+'</b> ช่องว่างให้ AI เล่น '+(me===R_.host?'<button class="go" id="st">เริ่มแข่ง</button>':"รอหัวห้องกดเริ่ม")+'<button id="out">ออก</button><div>'+msgs.map(E).join("<br>")+'</div><input id="ct" maxlength="100" placeholder="พิมพ์คุยกัน"><button id="cs">ส่ง</button></div>'}
+  var PAL={skin:["#fde0c8","#e2ab83","#c68642","#8d5524","#5c3a21"],hc:["#1b1210","#4a2c14","#d9a441","#b5352a","#e8e8e8"],boot:["#e8ff2a","#ff4d6d","#35d0ff","#ffffff","#111111"]};
+  function who(n){return R_.players.filter(function(q){return n===undefined?q.uid===me:q.slot===n})[0]}
+  function team(t){var h='<section class="c t'+t+'"><h2>'+E(TM[t].n)+'</h2>';for(var i=0;i<11;i++){var p=who(t*11+i);h+='<div class="s'+(p&&p.uid===me?" me":"")+'"><b>'+(i?i+1:"GK")+'</b>'+(p?E(p.name)+(p.uid===R_.host?" 👑":""):'<span class="ai">AI</span>')+'</div>'}
+    return h+'<div class="row"><button data-j="'+t+'">เข้าทีมนี้</button><button data-j="'+t+'" data-g="1">เป็นประตู</button></div></section>'}
+  function draw(){if(on)return;var h='<div class="w"><header><h1>สนามรวมพล 11 ต่อ 11</h1>'+(R_?'<button id="sqOut">ออกจากห้อง</button>':'<a href="/games.html">กลับ</a>')+'</header>';
+    if(!R_)h+=(msgs[0]?'<p role="alert" class="c">'+E(msgs[0])+'</p>':'')+'<div class="home"><section class="c"><h2>สร้างห้อง</h2><p>เป็นหัวห้อง ส่งรหัสให้เพื่อน แล้วกดเริ่มเมื่อพร้อม ช่องที่ว่าง AI เล่นแทน</p><button class="go full" id="sqMk">สร้างห้อง</button></section><section class="c"><h2>เข้าร่วมห้อง</h2><p>ใส่รหัส 4 หลักที่ได้จากหัวห้อง</p><input class="code" id="sqRc" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="รหัสห้อง"><button class="go full" id="sqJn">เข้าร่วมห้อง</button></section></div>';
+    else{h+='<div class="room"><section class="c me0"><h2>ตัวละครของคุณ</h2>'+avatar()+[["skin","ผิว"],["hc","ผม"],["boot","สตั๊ด"]].map(function(k){return'<div class="sw"><span>'+k[1]+'</span>'+PAL[k[0]].map(function(c){return'<button data-l="'+k[0]+'" data-v="'+c+'" class="'+(L[k[0]]===c?"on":"")+'" style="background:'+c+'" aria-label="'+k[1]+" "+c+'"></button>'}).join("")+"</div>"}).join("")+'<div class="row"><select data-l="hair" aria-label="ทรงผม">'+[["","ผมสั้น"],["buzz","สกินเฮด"],["quiff","เสยตั้ง"],["fringe","หน้าม้า"],["bun","มัดจุก"],["afro","แอฟโฟร"],["beard","เครา"]].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===L.hair?" selected":"")+">"+o[1]+"</option>"}).join("")+'</select><input data-l="no" type="number" min="1" max="99" value="'+(+L.no||9)+'" aria-label="เบอร์เสื้อ"></div></section>'+team(0)+team(1)+'</div>'+
+      '<div class="c bar"><div>รหัสห้อง <div class="big">'+R_.code+'</div></div><div>ในห้อง '+R_.players.length+'/22 คน</div>'+(me===R_.host?'<button class="go" id="sqSt">เริ่มแข่ง</button>':"<div>รอหัวห้องกดเริ่ม</div>")+'</div><div class="c bar"><div style="flex-basis:100%">'+(msgs.map(E).join("<br>")||"ยังไม่มีข้อความ")+'</div><input id="sqCt" maxlength="100" placeholder="พิมพ์คุยกับเพื่อน" style="flex:1"><button id="sqCs">ส่ง</button></div>'}
     box.innerHTML=h+"</div>";
-    if($q("mk")){$q("mk").onclick=function(){join()};$q("jn").onclick=function(){join($q("rc").value)}}
-    if($q("st"))$q("st").onclick=function(){tx({start:1})};
-    if($q("out"))$q("out").onclick=function(){location.reload()};
-    if($q("cs"))$q("cs").onclick=function(){tx({chat:$q("ct").value});$q("ct").value=""};
-    function mine(){return R_.players.filter(function(q){return q.uid===me})[0].slot}
-    [].forEach.call(box.querySelectorAll("[data-j]"),function(e){e.onclick=function(){tx({set:{team:+e.dataset.j,gk:!!e.dataset.g,look:L}})}});
-    [].forEach.call(box.querySelectorAll("[data-l]"),function(e){e.onchange=function(){L[e.dataset.l]=e.value;try{localStorage.setItem("fg_look",JSON.stringify(L))}catch(x){}var s=mine();tx({set:{team:s>10?1:0,gk:s%11===0,look:L}})}})}
+    function on_(i,f){if($q(i))$q(i).onclick=f}
+    on_("sqMk",function(){join()});on_("sqJn",function(){var c=$q("sqRc").value.trim();if(/^\d{4}$/.test(c))join(c);else{msgs=["ใส่รหัสห้องให้ครบ 4 หลัก"];draw()}});
+    on_("sqSt",function(){tx({start:1})});on_("sqOut",function(){location.reload()});on_("sqCs",function(){tx({chat:$q("sqCt").value});$q("sqCt").value=""});
+    function set(t,gk){tx({set:{team:t,gk:gk,look:L}})}
+    function look(k,v){L[k]=v;try{localStorage.setItem("fg_look",JSON.stringify(L))}catch(x){}var n=who().slot;set(n>10?1:0,n%11===0)}
+    [].forEach.call(box.querySelectorAll("[data-j]"),function(e){e.onclick=function(){set(+e.dataset.j,!!e.dataset.g)}});
+    [].forEach.call(box.querySelectorAll("[data-l]"),function(e){if(e.dataset.v)e.onclick=function(){look(e.dataset.l,e.dataset.v)};else e.onchange=function(){look(e.dataset.l,e.value)}})}
   function join(code){var tk="";try{tk=localStorage.getItem("tk")}catch(e){}if(!tk){msgs=["ล็อกอินที่หน้าแรกก่อนนะ"];return draw()}
     W_=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/squad");
     W_.onopen=function(){tx({token:tk,code:code,look:L})};
@@ -728,7 +747,7 @@ if(/[?&]squad/.test(location.search))(function(){
       if(m.err){msgs=[m.err];if(on){alert(m.err);location.reload()}}
       else if(m.room){R_=m.room;me=m.room.you;host=me===R_.host;if(on)people();else if(R_.on)begin();else draw()}
       else if(m.go){if(!on)begin()}
-      else if(m.chat){msgs=msgs.concat(m.chat).slice(-4);var f=$q("ct"),v=f&&f.value;draw();if($q("ct"))$q("ct").value=v||""}
+      else if(m.chat){msgs=msgs.concat(m.chat).slice(-4);var f=$q("sqCt"),v=f&&f.value;draw();if($q("sqCt"))$q("sqCt").value=v||""}
       else if(m.in&&host){var p=R_.players.filter(function(q){return q.uid===m.from})[0],h=p&&H[p.slot];if(h){var i=m.in[0],a=m.in[1];Object.assign(h.IN,i);for(var k in a)if(k==="pw"||k==="pp"||k==="cv"||a[k])h.ACT[k]=a[k]}}
       else if(m.k==="s"&&on&&!host){snap(m);ctrl=mine_()}}}
   function mine_(){var p=R_.players.filter(function(q){return q.uid===me})[0];return p?p.slot:9}
