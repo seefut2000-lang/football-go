@@ -7,9 +7,10 @@ var bar=el('div','');bar.id='xbar';
 var ov=d.getElementById('ov'),card=ov.querySelector('.cd');card.appendChild(bar);
 function btn(txt,fn,par){var b=el('button',BS+'position:static',txt,par||bar);b.onclick=fn;return b}
 // พากย์ไทย
-var talk=1;btn('🎙️ พากย์: เปิด',function(){talk=!talk;this.textContent='🎙️ พากย์: '+(talk?'เปิด':'ปิด');if(!talk)speechSynthesis.cancel()});
+var talk=1;var tb=btn('🎙️ พากย์: เปิด',function(){talk=!talk;this.textContent='🎙️ พากย์: '+(talk?'เปิด':'ปิด');if(!talk)speechSynthesis.cancel()});
 function say(s){if(!talk||!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.lang='th-TH';u.rate=1.2;u.pitch=1.2;speechSynthesis.speak(u)}
 function pick(a){return a[Math.random()*a.length|0]}
+tb.className='hm';
 // ท่าไม้ตาย
 var power=0,armed=0;
 var sp=btn('🔥 0%',function(){if(power>=100){armed=1;say('ท่าไม้ตายพร้อมแล้ว')}});
@@ -53,6 +54,6 @@ var so=btn('🥅 ดวลจุดโทษ',function(){so.style.display='none'
 so.style.display='none';
 // ทัวร์นาเมนต์
 var cc=new URLSearchParams(location.search).get('cup');
-btn(cc?'↩ กลับสายทัวร์':'🏆 ทัวร์',function(){location.href='/cup.html'+(cc?'?code='+encodeURIComponent(cc):'')});
+var tr=btn(cc?'↩ กลับสายทัวร์':'🏆 ทัวร์',function(){location.href='/cup.html'+(cc?'?code='+encodeURIComponent(cc):'')});if(!cc)tr.className='hm';
 if(cc)d.head.appendChild(el('style','','#go{display:none!important}'));
 })();
