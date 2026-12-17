@@ -360,16 +360,22 @@ function mkGoal(s){var o=new THREE.Group(),w=lm(0xffffff);
  var n=new THREE.Mesh(new THREE.BoxGeometry(2.2,GH,2*GW,3,4,12),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.3}));n.position.set(s*1.1,GH/2,0);o.add(n);
  var f=new THREE.Mesh(new THREE.BoxGeometry(2.2,GH,2*GW),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.08,depthWrite:false}));f.position.copy(n.position);o.add(f);
  o.position.x=s*PL;sc3.add(o);NETS.push({s:s,m:[n,f]})}
-function mkPl(p){var c=COL[p.t],gk=p.r===0,sh=gk?(p.t?"#7a3ae0":"#e0b800"):c[0],sk=lm(p.id%3?"#e9b98f":"#8d5a3b"),J=lm(sh),SH=lm(c[1]),
- g=new THREE.Group(),hip=piv(g,0,1.02,0),tor=piv(hip,0,.12,0);
- mesh(GE.so,SH,0,-.04,0,hip).scale.z=.7;mesh(GE.to,J,0,.36,0,tor).scale.z=.66;
- mesh(GE.hd,sk,0,.98,0,tor);mesh(GE.hr,lm("#2a1a10"),0,1,-.01,tor,1);
- var ls=piv(tor,-.36,.68,0),rs=piv(tor,.36,.68,0);
- [ls,rs].forEach(function(a,i){a.rotation.z=(i?-1:1)*.1;mesh(GE.ua,J,0,-.13,0,a);mesh(GE.fa,sk,0,-.4,0,a,1)});
- var lh=piv(hip,-.14,-.02,0),rh=piv(hip,.14,-.02,0),lk=piv(lh,0,-.5,0),rk=piv(rh,0,-.5,0);
- [lh,rh].forEach(function(h){mesh(GE.th,sk,0,-.25,0,h)});
- [lk,rk].forEach(function(k){mesh(GE.sh,J,0,-.21,0,k);mesh(GE.bt,lm("#111"),0,-.45,.06,k,1)});
- g.scale.setScalar(1.12);sc3.add(g);return{g:g,hip:hip,tor:tor,ls:ls,rs:rs,lh:lh,rh:rh,lk:lk,rk:rk,amp:0,ph:R()*6,tilt:0}}
+// ตัวละครจิบิ: หัวโต ตัวเล็ก (ข้อต่อเหมือนเดิม อนิเมชันจึงใช้ชุดเดิมได้)
+var HIP=.72,HAIR=["#2a1a10","#111111","#6b3f1d","#d99a2b","#a8432a"];
+function mkPl(p){var c=COL[p.t],gk=p.r===0,sh=gk?(p.t?"#7a3ae0":"#e0b800"):c[0],sk=lm(p.id%3?"#ffd3b0":"#b57a52"),J=lm(sh),SH=lm(c[1]),HR=lm(HAIR[p.id%HAIR.length]),EY=lm("#1b1210"),WH=lm("#ffffff"),BL=lm("#ff8f8f"),
+ g=new THREE.Group(),hip=piv(g,0,HIP,0),tor=piv(hip,0,.08,0);
+ mesh(GE.so,SH,0,0,0,hip).scale.z=.78;mesh(GE.to,J,0,.27,0,tor).scale.z=.78;
+ var head=piv(tor,0,.84,0);mesh(GE.hd,sk,0,0,0,head);
+ mesh(GE.hr,HR,0,.02,-.015,head,1).rotation.x=-.42;
+ if(p.id%4===1)mesh(GE.bun,HR,0,.44,-.08,head,1);else if(p.id%4===2)mesh(GE.bun,HR,0,.38,.17,head,1).scale.set(1.5,.7,1);
+ [-1,1].forEach(function(i){mesh(GE.eye,EY,i*.15,-.03,.385,head,1).scale.set(1,1.35,.6);mesh(GE.dot,WH,i*.15+.022,.018,.43,head,1);mesh(GE.eye,BL,i*.25,-.14,.33,head,1).scale.set(1.1,.6,.5);mesh(GE.ear,sk,i*.42,-.04,0,head,1)});
+ mesh(GE.dot,EY,0,-.17,.39,head,1).scale.set(2.2,1,1);
+ var ls=piv(tor,-.31,.42,0),rs=piv(tor,.31,.42,0);
+ [ls,rs].forEach(function(a,i){a.rotation.z=(i?-1:1)*.1;mesh(GE.ua,J,0,-.09,0,a);mesh(GE.fa,sk,0,-.26,0,a,1);mesh(GE.hand,sk,0,-.38,0,a,1)});
+ var lh=piv(hip,-.13,-.04,0),rh=piv(hip,.13,-.04,0),lk=piv(lh,0,-.3,0),rk=piv(rh,0,-.3,0);
+ [lh,rh].forEach(function(h){mesh(GE.th,sk,0,-.15,0,h)});
+ [lk,rk].forEach(function(k){mesh(GE.sh,J,0,-.13,0,k);mesh(GE.bt,lm("#222"),0,-.29,.07,k,1).scale.set(1,.65,1.5)});
+ g.scale.setScalar(1.14);sc3.add(g);return{g:g,hip:hip,tor:tor,ls:ls,rs:rs,lh:lh,rh:rh,lk:lk,rk:rk,amp:0,ph:R()*6,tilt:0}}
 function mkWorld(){
  ren=new THREE.WebGLRenderer({canvas:$("c3"),antialias:true});ren.setPixelRatio(D);ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
  sc3=new THREE.Scene();sc3.background=new THREE.Color(0x0a1020);cam3=new THREE.PerspectiveCamera(2*M.atan(1/3.5)*180/M.PI,1,1,400);
@@ -380,9 +386,10 @@ function mkWorld(){
  var ct=crowdTex(14),st=new THREE.Mesh(new THREE.BoxGeometry(2*PL+90,16,4),new THREE.MeshBasicMaterial({map:ct}));st.position.set(0,9,-(PW+10));sc3.add(st);
  [-1,1].forEach(function(s){var e=new THREE.Mesh(new THREE.BoxGeometry(4,16,2*PW+50),new THREE.MeshBasicMaterial({map:crowdTex(8)}));e.position.set(s*(PL+16),9,-6);sc3.add(e);mkGoal(s)});
  var ad=new THREE.Mesh(new THREE.BoxGeometry(2*PL+40,1,.2),new THREE.MeshBasicMaterial({map:adTex()}));ad.position.set(0,.5,-(PW+1.5));sc3.add(ad);
- GE={th:new THREE.CylinderGeometry(.11,.09,.5,8),sh:new THREE.CylinderGeometry(.085,.07,.44,8),bt:new THREE.BoxGeometry(.14,.1,.32),to:new THREE.CylinderGeometry(.28,.22,.74,10),so:new THREE.CylinderGeometry(.25,.26,.3,10),
-  hd:new THREE.SphereGeometry(.21,12,9),hr:new THREE.SphereGeometry(.22,10,7,0,M.PI*2,0,M.PI*.42),ua:new THREE.CylinderGeometry(.075,.07,.26,7),fa:new THREE.CylinderGeometry(.06,.05,.3,7)};
- P.forEach(function(p){G3[p.id]=mkPl(p)});
+ var Sp=function(r,w,h){return new THREE.SphereGeometry(r,w||10,h||8)},Cy=function(a,b,h){return new THREE.CylinderGeometry(a,b,h,10)};
+  GE={th:Cy(.11,.1,.3),sh:Cy(.1,.09,.28),bt:Sp(.11),to:Cy(.21,.27,.52),so:Cy(.27,.26,.22),hd:Sp(.43,20,16),
+   hr:new THREE.SphereGeometry(.455,20,10,0,M.PI*2,0,M.PI*.42),bun:Sp(.13),eye:Sp(.065),dot:Sp(.022,6,5),ear:Sp(.08),ua:Cy(.09,.085,.2),fa:Cy(.07,.065,.19),hand:Sp(.085)};
+P.forEach(function(p){G3[p.id]=mkPl(p)});
  var bc=CAN(256,128),bg=bc.getContext("2d");bg.fillStyle="#fff";bg.fillRect(0,0,256,128);bg.fillStyle="#222";for(var i=0;i<8;i++)for(var j=0;j<2;j++){bg.beginPath();bg.arc(16+i*32+(j?16:0),32+j*64,10,0,6.2832);bg.fill()}
  BM=new THREE.Mesh(new THREE.SphereGeometry(.4,16,12),new THREE.MeshPhongMaterial({map:new THREE.CanvasTexture(bc),shininess:50}));BM.castShadow=true;sc3.add(BM);BAX=new THREE.Vector3();
  RING=new THREE.Mesh(new THREE.RingGeometry(.9,1.1,28),new THREE.MeshBasicMaterial({color:0x5ef2ff,side:THREE.DoubleSide}));RING.rotation.x=-M.PI/2;sc3.add(RING);
@@ -407,7 +414,8 @@ function anim3(p,a,dt){var s=hyp(p.vx,p.vz),c,cs,A,u;a.amp+=(cl(s/6,0,1)-a.amp)*
    else if(S.cel===2){arm(0,0,1.55);a.tor.rotation.z=M.sin(el*3)*.35}
    else if(S.cel===3){a.hip.rotation.x=-u1*M.PI*2;a.hip.position.y=1.02+M.sin(u1*M.PI)*1.3;a.lh.rotation.x=a.rh.rotation.x=-M.sin(u1*M.PI)*1.6;a.lk.rotation.x=a.rk.rotation.x=M.sin(u1*M.PI)*1.8;arm(-2.8,-2.8,.3)}
    else{var w=M.sin(T*9);a.hip.rotation.z=w*.18;a.tor.rotation.y=w*.5;arm(w>0?-2.8:-.8,w>0?-.8:-2.8,.3);a.lk.rotation.x=M.max(0,w);a.rk.rotation.x=M.max(0,-w);a.g.position.y=M.abs(w)*.15}}}
- if(p.r===0&&!(S.m==="goal"&&p.t===S.w))a.tor.rotation.z=cl(p.vz*.07,-.5,.5)}
+ if(p.r===0&&!(S.m==="goal"&&p.t===S.w))a.tor.rotation.z=cl(p.vz*.07,-.5,.5);
+  a.hip.position.y-=1.02-HIP}
 function draw3d(){var dt=M.min(.05,RD);NB*=M.exp(-dt*4);NETS.forEach(function(g){var k=1+(g.s===NS?NB*.22*M.abs(M.cos(NB*14)):0);g.m.forEach(function(m){m.scale.x=k;m.position.x=g.s*1.1*k})});
  P.forEach(function(p){var a=G3[p.id];a.g.position.x=p.x;a.g.position.z=-p.z;a.g.rotation.y=M.atan2(M.cos(p.a),-M.sin(p.a));anim3(p,a,dt)});
  BM.position.set(B.x,B.y+.4,-B.z);var bs=hyp(B.vx,B.vz);if(bs>.05){BAX.set(-B.vz,0,-B.vx).normalize();BM.rotateOnWorldAxis(BAX,bs*dt/.4)}
