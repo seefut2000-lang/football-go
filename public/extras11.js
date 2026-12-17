@@ -3,7 +3,8 @@ if(!window.G)return;
 var d=document,off=function(){return !d.getElementById('wi')||!d.getElementById('wi').textContent};
 function el(tag,css,txt,par){var e=d.createElement(tag);e.style.cssText=css;if(txt)e.textContent=txt;(par||d.body).appendChild(e);return e}
 var BS='position:fixed;z-index:20;border:0;border-radius:20px;padding:8px 12px;background:#ffd23f;color:#111;font:700 13px Prompt,sans-serif;';
-var bar=el('div','position:fixed;z-index:20;left:50%;top:52px;transform:translateX(-50%);display:flex;gap:6px');
+var bar=el('div','');bar.id='xbar';
+var ov=d.getElementById('ov'),card=ov.querySelector('.cd');card.appendChild(bar);
 function btn(txt,fn,par){var b=el('button',BS+'position:static',txt,par||bar);b.onclick=fn;return b}
 // พากย์ไทย
 var talk=1;btn('🎙️ พากย์: เปิด',function(){talk=!talk;this.textContent='🎙️ พากย์: '+(talk?'เปิด':'ปิด');if(!talk)speechSynthesis.cancel()});
@@ -25,6 +26,7 @@ function startRec(){if(!window.MediaRecorder||!cv.captureStream)return;var c=d.g
   rec.onstop=function(){var type=rec.mimeType||'video/webm';file=new File(chunks,'goal.'+(type.indexOf('mp4')>=0?'mp4':'webm'),{type:type});sh.style.display='';rec=null};rec.start()}
 var pm='',pmsg='',shot=0;
 function frame(){requestAnimationFrame(frame);var S=G.S(),B=G.B(),SC=G.SC();if(!S)return;
+  var home=getComputedStyle(ov).display!=='none'?card:d.body;if(bar.parentNode!==home)home.appendChild(bar);
   var rp=S.m==='goal'&&S.rep&&S.dur-S.t>S.cl;
   if(rp&&!rec)startRec();
   if(rec){cx.drawImage(d.getElementById('c3'),0,0,cv.width,cv.height);cx.drawImage(d.getElementById('c'),0,0,cv.width,cv.height);if(!rp&&rec.state==='recording')rec.stop()}
