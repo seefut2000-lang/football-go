@@ -102,7 +102,7 @@ function connect(join){var tk=null;try{tk=localStorage.getItem("tk")}catch(e){}$
   fetch("/api/auth/me",{headers:{Authorization:"Bearer "+tk}}).then(function(r){NET.busy=0;if(r.status===401){$("lg").style.display="block";info("การล็อกอินหมดอายุ กรุณาออกจากระบบแล้วล็อกอินใหม่")}else if(!r.ok)info("เซิร์ฟเวอร์ตอบผิดพลาด "+r.status);else open(tk,join)}).catch(function(){NET.busy=0;info("ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่")})}
 function open(tk,join){if(!join){$("code").textContent="····";$("wt").style.display="grid"}
   if(!SEL.xi)xiDefault();var w=NET.ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ball"),ping;info("กำลังเชื่อมต่อ…");
-  w.onopen=function(){send({token:tk,join:join,g:"11"});ping=setInterval(function(){send({ping:1})},30000)};
+  w.onopen=function(){send({token:tk,join:join,g:"11",cup:CUP});ping=setInterval(function(){send({ping:1})},30000)};
   w.onclose=function(e){clearInterval(ping);if(NET.ws===w){if(S.run)lost("หลุดจากห้อง");else{NET.ws=null;if(!NET.err)info("เชื่อมต่อห้องไม่ได้ (รหัส "+(e&&e.code)+") ลองกดใหม่อีกครั้ง");NET.err=0}}};
   w.onmessage=function(e){var m=JSON.parse(e.data);
     if(m.code){$("code").textContent=m.code;info("ส่งรหัสนี้ให้เพื่อน")}
@@ -506,6 +506,7 @@ LV=LVS[1];mk();reset(0);try{mkWorld()}catch(e){ren=null}S.m="idle";requestAnimat
 (function(){var q=new URLSearchParams(location.search),A={"manchester city":"MCI","man city":"MCI","manchester united":"MUN","man united":"-","real madrid":"RMA","fc barcelona":"BAR","barça":"BAR"};
 function f(n){n=(n||"").toLowerCase();if(!n)return -1;var c=A[n];for(var i=0;i<TM.length;i++)if(TM[i].c===(c||n.slice(0,3).toUpperCase()))return i;return -1}
 var h=f(q.get("h")),a=f(q.get("a"));if(h>=0&&a>=0){SEL.me=h;SEL.op=a;SEL.xi=null}else if(q.get("h"))alert("เกมยังไม่มีทีมของคู่นี้")})();
+var CUP=new URLSearchParams(location.search).get("cup")||undefined;if(CUP)setTimeout(function(){connect()},300);
 window.G={start:start,upd:upd,render:render,P:function(){return P},B:function(){return B},S:function(){return S},SC:function(){return SC},IN:IN,ACT:ACT};
 })();
 </script><script src="/extras11.js"></script></body></html>

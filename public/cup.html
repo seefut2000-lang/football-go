@@ -1,0 +1,30 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ทัวร์นาเมนต์ · Football Go</title>
+<style>body{margin:0 auto;max-width:460px;padding:16px;background:#06140c;color:#fff;font-family:Prompt,system-ui,sans-serif;text-align:center}
+button,input{font:700 16px inherit;border:0;border-radius:12px;padding:12px;margin:4px}button{background:#ffd23f;color:#111}
+.m{background:#123020;border-radius:12px;padding:10px;margin:8px 0}.w{color:#ffd23f}.l{opacity:.4}</style>
+<h2>🏆 ทัวร์นาเมนต์ 11 ต่อ 11</h2><p id="e"></p><div id="app"></div><p><a href="/" style="color:#9c9">กลับหน้าแรก</a></p>
+<script>
+var code=new URLSearchParams(location.search).get('code'),tk=null,last='',app=document.getElementById('app'),err=document.getElementById('e');
+try{tk=localStorage.getItem('tk')}catch(e){}
+function el(tag,text,par,cls){var x=document.createElement(tag);x.textContent=text||'';if(cls)x.className=cls;(par||app).appendChild(x);return x}
+function btn(t,fn,par){el('button',t,par).onclick=fn}
+function call(op,more){return fetch('/api/cup',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify(Object.assign({op:op,code:code},more))})
+  .then(function(r){return r.json().then(function(j){if(!r.ok)throw Error(j.error);return j})})
+  .then(function(j){err.textContent='';code=j.code;history.replaceState(0,'','?code='+code);draw(j)}).catch(function(x){err.textContent=x.message})}
+function draw(s){var k=JSON.stringify(s);if(k===last)return;last=k;app.textContent='';
+  el('h3','รหัสห้อง: '+s.code);
+  if(!s.rounds.length){el('p','ผู้เล่น '+s.players.length+' คน: '+s.players.join(', '));
+    btn('คัดลอกลิงก์ชวนเพื่อน',function(){navigator.clipboard.writeText(location.href)});
+    if(s.owner&&s.players.length>1)btn('สุ่มจับคู่ เริ่มเลย',function(){call('start')});else el('p','รอเจ้าของห้องกดเริ่ม');return}
+  if(s.champ)el('h2','แชมป์: '+s.champ+' 🏆');
+  else if(s.myMatch)btn('⚽ ลงแข่งแมตช์ของฉัน',function(){location.href='/football11.html?cup='+s.code});
+  else el('p','รอคู่อื่นแข่งให้จบ แล้วรอบถัดไปจะจับคู่เอง');
+  for(var n=s.rounds.length-1;n>=0;n--){el('h4','รอบที่ '+(n+1));s.rounds[n].forEach(function(m,i){var box=el('div','',null,'m');
+    [['a','an'],['b','bn']].forEach(function(q){el('div',m[q[1]]||'(ได้บาย)',box,m.w?(m.w===m[q[0]]?'w':'l'):'')});
+    if(m.score)el('small',m.score,box);
+    if(s.owner&&!m.w&&n===s.rounds.length-1)[['a','an'],['b','bn']].forEach(function(q){btn('ให้ '+m[q[1]]+' ชนะ',function(){if(this.ok)call('force',{i:i,winner:m[q[0]]});else{this.ok=1;this.textContent='กดอีกครั้งเพื่อยืนยัน'}},box)})})}}
+if(!tk)el('p','เข้าสู่ระบบที่หน้าแรกก่อน แล้วกลับมาหน้านี้');
+else if(code){call('join')}
+else{btn('สร้างห้องทัวร์',function(){call('create')});var i=el('input');i.placeholder='รหัสห้อง';i.inputMode='numeric';btn('เข้าห้อง',function(){code=i.value.trim();call('join')})}
+setInterval(function(){if(tk&&last&&!document.hidden)call('state')},3000);
+</script></html>

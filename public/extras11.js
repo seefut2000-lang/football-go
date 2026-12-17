@@ -34,7 +34,7 @@ function frame(){requestAnimationFrame(frame);var S=G.S(),B=G.B(),SC=G.SC();if(!
     if(S.m==='goal'){shake();say(pick(['เข้าไปแล้วววว!','ประตู! สวยงามมาก!','ตุงตาข่ายยยย!']))}
     if(S.m==='ht')say('จบครึ่งแรก');
     if(S.m==='end'&&SC){say('หมดเวลา สกอร์ '+SC[0]+' ต่อ '+SC[1]);if(SC[0]===SC[1]&&off())so.style.display=''}
-    if(S.m==='ko')so.style.display='none';
+    if(S.m==='ko')so.style.display='none';if(cc&&S.m==='end'&&SC&&SC[0]===SC[1])d.getElementById('go').style.setProperty('display','block','important');
     pm=S.m}
   if(S.msg!==pmsg){pmsg=S.msg;if(pmsg)say(pmsg)}}
 requestAnimationFrame(frame);
@@ -49,19 +49,8 @@ var so=btn('🥅 ดวลจุดโทษ',function(){so.style.display='none'
     if((!keep&&n>=5&&a!==c)||(n<5&&(a>c+left||c>a+mine))){done=1;info.textContent=(a>c?'คุณชนะ! 🏆 ':'บอทชนะ ')+a+' - '+c;say(a>c?'คุณชนะการดวลจุดโทษ':'บอทชนะ');return}
     show(m)},row)});show('เริ่ม')});
 so.style.display='none';
-// ทัวร์นาเมนต์ (จดสายแข่งในเครื่อง)
-var KEY='fg_cup';
-function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
-function save(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}
-function cup(){var b=panel('🏆 ทัวร์นาเมนต์'),R=load();
-  function draw(){b.textContent='';
-    if(!R){var ta=el('textarea','width:240px;height:160px','',b);ta.placeholder='ชื่อผู้เล่น 4 หรือ 8 คน บรรทัดละคน';
-      btn('จับสาย',function(){var n=ta.value.split('\n').map(function(s){return s.trim()}).filter(Boolean);if(n.length!==4&&n.length!==8)return;n.sort(function(){return Math.random()-.5});R=[n];save(R);draw()},b);return}
-    var cur=R[R.length-1];
-    if(cur.length===1){el('h3','','แชมป์: '+cur[0]+' 🏆',b)}else{el('p','','แตะชื่อผู้ชนะ',b);var next=R.next||[];
-      for(var i=0;i<cur.length;i+=2)(function(k){var row=el('div','display:flex;gap:8px','',b);[cur[k],cur[k+1]].forEach(function(name){var x=btn(name,function(){next[k/2]=name;R.next=next;
-        if(next.filter(Boolean).length===cur.length/2){R.push(next);delete R.next}draw()},row);if(next[k/2]&&next[k/2]!==name)x.style.opacity=.35})})(i)}
-    btn('ล้างแล้วเริ่มใหม่',function(){R=null;save(null);draw()},b)}
-  draw()}
-btn('🏆 ทัวร์',cup);
+// ทัวร์นาเมนต์
+var cc=new URLSearchParams(location.search).get('cup');
+btn(cc?'↩ กลับสายทัวร์':'🏆 ทัวร์',function(){location.href='/cup.html'+(cc?'?code='+encodeURIComponent(cc):'')});
+if(cc)d.head.appendChild(el('style','','#go{display:none!important}'));
 })();
