@@ -314,7 +314,7 @@ function addLegend(au,q){
   const s={},n=k=>{const v=Number((q.s||{})[k]||0);if(!Number.isInteger(v)||v<0)throw err('สถิติไม่ถูกต้อง',400);return v};
   LEG.F.forEach(f=>s[f[0]]=n(f[0])); s.seasons=n('seasons'); s.peak=n('peak');
   const y=s.seasons;
-  if(y<1||y>22||s.peak>110||s.m>y*60||s.g>s.m*7||s.a>s.m*7||s.caps>y*2||s.ig>s.caps||LEG.F.slice(5).some(f=>s[f[0]]>y)) throw err('สถิติเกินจริง',400);
+  if(y<1||y>22||s.peak>110||s.m>y*60||s.g>s.m*7||s.a>s.m*7||s.caps>y*2||s.ig>s.caps||LEG.F.slice(5,13).some(f=>s[f[0]]>y)||s.slg>s.league||s.scup>s.cup||s.mb>s.m*60) throw err('สถิติเกินจริง',400);
   const cid=String(q.cid||'').replace(/[^a-z0-9]/gi,'').slice(0,20); if(!cid) throw err('ข้อมูลไม่ครบ',400);
   const mine=legends[au.id]||[];
   if(!mine.some(x=>x.cid===cid)){
