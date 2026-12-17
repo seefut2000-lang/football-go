@@ -307,6 +307,31 @@ async function photoOf(n){
 }
 const game=require('./games')(err,draftPool,footPool);
 
+// ===== แรงก์กิ้งตำนาน: เซิร์ฟเวอร์คิดคะแนนเอง และปฏิเสธตัวเลขที่เกินจริง =====
+const LEG=require('./public/legend.js'),LF=path.join(DATA_DIR,'legends.json');
+let legends={}; try{legends=JSON.parse(fs.readFileSync(LF,'utf8'))}catch{}
+function addLegend(au,q){
+  const s={},n=k=>{const v=Number((q.s||{})[k]||0);if(!Number.isInteger(v)||v<0)throw err('สถิติไม่ถูกต้อง',400);return v};
+  LEG.F.forEach(f=>s[f[0]]=n(f[0])); s.seasons=n('seasons'); s.peak=n('peak');
+  const y=s.seasons;
+  if(y<1||y>22||s.peak>110||s.m>y*60||s.g>s.m*7||s.a>s.m*7||s.caps>y*2||s.ig>s.caps||LEG.F.slice(5).some(f=>s[f[0]]>y)) throw err('สถิติเกินจริง',400);
+  const cid=String(q.cid||'').replace(/[^a-z0-9]/gi,'').slice(0,20); if(!cid) throw err('ข้อมูลไม่ครบ',400);
+  const mine=legends[au.id]||[];
+  if(!mine.some(x=>x.cid===cid)){
+    mine.push({cid,name:clean(String(q.name||''),14),s,score:LEG.score(s),at:Date.now()});
+    legends[au.id]=mine.sort((a,b)=>b.score-a.score).slice(0,10);
+    if(SB) sbSave('legends',()=>legends);
+    else fs.mkdir(DATA_DIR,{recursive:true},()=>fs.writeFile(LF,JSON.stringify(legends),e=>{if(e)console.error('save legends:',e.message)}));
+  }
+  return {ok:true};
+}
+function legendBoard(au,by){
+  const val=x=>by==='g'?x.s.g:by==='cups'?LEG.trophies(x.s):x.score;
+  const ids=Object.keys(legends);
+  const all=ids.filter(i=>users[i]&&legends[i].length).map(i=>{const b=legends[i].reduce((a,x)=>val(x)>val(a)?x:a);return{user:users[i].name,name:b.name,s:b.s,score:b.score,me:i===au.id}}).sort((a,b)=>val(b)-val(a));
+  return {list:all.slice(0,50)};
+}
+
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer(async(req,res)=>{
   const u=new URL(req.url,'http://x');
@@ -342,6 +367,8 @@ const server=http.createServer(async(req,res)=>{
         return send(200,{token:mkToken(usr),user:pubUser(usr)});
       }
       const au=authUser(req); if(!au) return send(401,{error:'กรุณาเข้าสู่ระบบก่อน'});
+      if(u.pathname==='/api/legend'&&req.method==='POST') return send(200,addLegend(au,await readJson(req)));
+      if(u.pathname==='/api/legend') return send(200,legendBoard(au,u.searchParams.get('by')));
       if(u.pathname==='/api/game'&&req.method==='POST') return send(200,await game(au,await readJson(req)));
       if(u.pathname==='/api/cup'&&req.method==='POST') return send(200,cup.api(au,await readJson(req)));
       if(u.pathname==='/api/status') return send(200,{football:!!FD,vision:!!(AK||GK)});
@@ -482,6 +509,7 @@ require('./ball')(server,t=>authUser({headers:{authorization:'Bearer '+t}}),cup)
     // โหลดไม่สำเร็จ = ไม่เปิดเซิร์ฟเวอร์ กันข้อมูลว่างไปเขียนทับของจริง
     for(const row of await (await sbFetch('?select=key,value')).json()){
       if(row.key==='rooms') rooms=row.value;
+      if(row.key==='legends') legends=row.value;
       if(row.key==='users'){users=row.value;byName.clear();Object.values(users).forEach(u=>byName.set(normUser(u.username||u.email),u.id))}
     }
   }
