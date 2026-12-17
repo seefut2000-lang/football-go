@@ -697,6 +697,53 @@ var pr0=pr,V_=null;pr=function(px,py,pz){if(!FP.on)return pr0(px,py,pz);V_=V_||n
   var a=btn("30%",view),b=btn("calc(30% + 44px)",lock);
   addEventListener("keydown",function(e){if(!S.run||e.repeat)return;if(e.code==="KeyV")view();if(e.code==="KeyC")lock()});
   setInterval(function(){a.style.display=S.run?"":"none";b.style.display=S.run&&VW.c==="fp"?"":"none";a.textContent=VW.c==="fp"?"มุมถ่ายทอด":"บุคคลที่ 1";b.textContent=FP.lock?"ตามองบอล: เปิด":"หันเอง"},200)})();
+// ---------- ห้อง 11 ต่อ 11 (?squad) ----------
+if(/[?&]squad/.test(location.search))(function(){
+  var W_=null,R_=null,me=0,H={},host=false,on=false,sent=0,T=0,msgs=[];
+  var L={skin:"#e2ab83",hair:"quiff",hc:"#2a1b10",boot:"#e8ff2a",no:9,acc:"0"};try{Object.assign(L,JSON.parse(localStorage.getItem("fg_look")))}catch(e){}
+  var box=document.createElement("div");box.id="sq";document.body.appendChild(box);
+  var css=document.createElement("style");css.textContent="#sq{position:fixed;inset:0;z-index:40;overflow:auto;touch-action:pan-y;background:repeating-linear-gradient(90deg,#0b3d22 0 60px,#0d4727 60px 120px);color:#fff;font:14px Prompt,system-ui,sans-serif;padding:calc(10px + env(safe-area-inset-top,0px)) 10px}#sq .g{display:flex;flex-wrap:wrap;gap:8px;max-width:900px;margin:auto}#sq .c{background:#05120ae6;border:1px solid #5ef2ff55;border-radius:10px;padding:10px;flex:1 1 220px}#sq button,#sq select,#sq input{font:inherit;padding:6px 10px;border-radius:6px;border:1px solid #5ef2ff;background:#0a2416;color:#fff;margin:2px}#sq .go{background:#ffd23f;color:#111;font-weight:700}#sq .s{display:flex;justify-content:space-between;border-bottom:1px solid #fff2;padding:2px 0}#sq .me{color:#ffd23f}#sq input[type=color]{width:44px;height:32px;padding:2px}";document.head.appendChild(css);
+  function $q(i){return document.getElementById(i)}
+  function E(t){return String(t).replace(/[&<>"]/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+  function tx(o){if(W_&&W_.readyState===1)W_.send(JSON.stringify(o))}
+  function avatar(){var t=TM[0],h=L.hair;return'<svg viewBox="0 0 100 150" width="120" style="display:block;margin:auto"><circle cx="50" cy="30" r="'+(h==="afro"?30:21)+'" fill="'+(h==="afro"?L.hc:L.skin)+'"/><circle cx="50" cy="34" r="20" fill="'+L.skin+'"/>'+(h==="buzz"?"":'<path d="M29 30q3-24 21-22t21 22q-21-14-42 0" fill="'+L.hc+'"/>')+(h==="beard"?'<path d="M33 40q17 26 34 0q-17 10-34 0" fill="'+L.hc+'"/>':"")+'<path d="M22 62h56l8 22-13 4v16H27V88l-13-4z" fill="'+t.h[0]+'"/><text x="50" y="90" text-anchor="middle" font-size="22" font-weight="900" fill="'+t.h[1]+'">'+(+L.no||9)+'</text><path d="M29 104h42v16H29z" fill="'+t.h[1]+'"/><path d="M33 120h11v20H33zM56 120h11v20H56z" fill="'+L.skin+'"/><path d="M29 138h17v9H29zM54 138h17v9H54z" fill="'+L.boot+'"/></svg>'}
+  function team(t){var s="";for(var i=0;i<11;i++){var p=R_.players.filter(function(q){return q.slot===t*11+i})[0];s+='<div class="s'+(p&&p.uid===me?" me":"")+'"><span>'+(i?i+1:"ประตู")+'</span><span>'+(p?E(p.name)+(p.uid===R_.host?" 👑":""):'<small style="opacity:.5">AI</small>')+"</span></div>"}return'<div class="c"><b>ทีม '+E(TM[t].n)+'</b>'+s+'<button data-j="'+t+'">ย้ายมาทีมนี้</button><button data-j="'+t+'" data-g="1">เป็นประตู</button></div>'}
+  function draw(){if(on)return;var h="<div class=g>";
+    if(!R_)h+='<div class="c"><h2>สนาม 11 ต่อ 11</h2><button class="go" id="mk">สร้างห้อง</button> <input id="rc" inputmode="numeric" maxlength="4" placeholder="รหัสห้อง" size="7"><button id="jn">เข้าห้อง</button><p>'+E(msgs[0]||"")+'</p><a style="color:#5ef2ff" href="/games.html">กลับ</a></div>';
+    else{function col(k,n){return n+'<input type="color" data-l="'+k+'" value="'+L[k]+'"> '}
+      h+='<div class="c">'+avatar()+col("skin","ผิว")+col("hc","ผม")+col("boot","สตั๊ด")+'<br><select data-l="hair">'+[["","ผมสั้น"],["buzz","สกินเฮด"],["quiff","เสยตั้ง"],["fringe","หน้าม้า"],["bun","มัดจุก"],["afro","แอฟโฟร"],["beard","เครา"]].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===L.hair?" selected":"")+">"+o[1]+"</option>"}).join("")+'</select> เบอร์ <input data-l="no" type="number" min="1" max="99" style="width:60px" value="'+(+L.no||9)+'"></div>'+team(0)+team(1)+'<div class="c" style="flex-basis:100%"><b>ห้อง '+R_.code+'</b> ช่องว่างให้ AI เล่น '+(me===R_.host?'<button class="go" id="st">เริ่มแข่ง</button>':"รอหัวห้องกดเริ่ม")+'<button id="out">ออก</button><div>'+msgs.map(E).join("<br>")+'</div><input id="ct" maxlength="100" placeholder="พิมพ์คุยกัน"><button id="cs">ส่ง</button></div>'}
+    box.innerHTML=h+"</div>";
+    if($q("mk")){$q("mk").onclick=function(){join()};$q("jn").onclick=function(){join($q("rc").value)}}
+    if($q("st"))$q("st").onclick=function(){tx({start:1})};
+    if($q("out"))$q("out").onclick=function(){location.reload()};
+    if($q("cs"))$q("cs").onclick=function(){tx({chat:$q("ct").value});$q("ct").value=""};
+    function mine(){return R_.players.filter(function(q){return q.uid===me})[0].slot}
+    [].forEach.call(box.querySelectorAll("[data-j]"),function(e){e.onclick=function(){tx({set:{team:+e.dataset.j,gk:!!e.dataset.g,look:L}})}});
+    [].forEach.call(box.querySelectorAll("[data-l]"),function(e){e.onchange=function(){L[e.dataset.l]=e.value;try{localStorage.setItem("fg_look",JSON.stringify(L))}catch(x){}var s=mine();tx({set:{team:s>10?1:0,gk:s%11===0,look:L}})}})}
+  function join(code){var tk="";try{tk=localStorage.getItem("tk")}catch(e){}if(!tk){msgs=["ล็อกอินที่หน้าแรกก่อนนะ"];return draw()}
+    W_=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/squad");
+    W_.onopen=function(){tx({token:tk,code:code,look:L})};
+    W_.onclose=function(){if(on){S.run=0;alert("หลุดจากห้อง");location.reload()}else{R_=null;draw()}};
+    W_.onmessage=function(ev){var m=JSON.parse(ev.data);
+      if(m.err){msgs=[m.err];if(on){alert(m.err);location.reload()}}
+      else if(m.room){R_=m.room;me=m.room.you;host=me===R_.host;if(on)people();else if(R_.on)begin();else draw()}
+      else if(m.go){if(!on)begin()}
+      else if(m.chat){msgs=msgs.concat(m.chat).slice(-4);var f=$q("ct"),v=f&&f.value;draw();if($q("ct"))$q("ct").value=v||""}
+      else if(m.in&&host){var p=R_.players.filter(function(q){return q.uid===m.from})[0],h=p&&H[p.slot];if(h){var i=m.in[0],a=m.in[1];Object.assign(h.IN,i);for(var k in a)if(k==="pw"||k==="pp"||k==="cv"||a[k])h.ACT[k]=a[k]}}
+      else if(m.k==="s"&&on&&!host){snap(m);ctrl=mine_()}}}
+  function mine_(){var p=R_.players.filter(function(q){return q.uid===me})[0];return p?p.slot:9}
+  /* ใครอยู่ช่องไหน + สร้างตัวละครตามที่แต่ง */
+  function people(){var old=H;H={};R_.players.forEach(function(p){H[p.slot]=p.uid===me?{IN:IN,ACT:ACT}:old[p.slot]&&old[p.slot].uid===p.uid?old[p.slot]:{IN:{x:0,y:0,sprint:0,press:0},ACT:{shoot:0,pass:0,lob:0,sw:0,thru:0,pw:.5,pp:.6,cv:0}};H[p.slot].uid=p.uid;
+      P[p.slot].n=p.name;if(ren){sc3.remove(G3[p.slot].g);var keep=PRO;PRO={i:p.slot,look:p.look};G3[p.slot]=mkPl(P[p.slot]);PRO=keep;sc3.add(G3[p.slot].g)}});ctrl=mine_()}
+  function begin(){on=true;box.style.display="none";SEL.me=0;SEL.op=1;SEL.xi=null;NET.ws=null;NEXT=null;start();people();
+    var isH0=isH,human0=human,upd1=upd;
+    isH=function(id){return host?!!H[id]:isH0(id)};
+    human=function(p,dt){var h=H[p.id];if(!h)return human0(p,dt);var c=ctrl,i=IN,a=ACT;ctrl=p.id;IN=h.IN;ACT=h.ACT;try{human0(p,dt)}finally{ctrl=c;IN=i;ACT=a}};
+    upd=function(dt){ctrl=mine_();if(host){upd1(dt);ctrl=mine_();T+=dt;if(T>.08){T=0;H2=[null,{ctrl:0}];var s=pack();H2=null;tx(s)}return}
+      P.forEach(function(p){p.x+=p.vx*dt;p.z+=p.vz*dt});if(B.hold<0){B.x+=B.vx*dt;B.z+=B.vz*dt}camStep(dt);
+      T+=dt;if(T>.05){T=0;fpInput(function(){tx({in:[IN,ACT]})});ACT.shoot=ACT.pass=ACT.lob=ACT.thru=ACT.sw=ACT.call=ACT.dodge=0}}}
+  draw();
+})();
 (function(){var q=new URLSearchParams(location.search),A={"manchester city":"MCI","man city":"MCI","manchester united":"MUN","man united":"-","real madrid":"RMA","fc barcelona":"BAR","barça":"BAR"};
 function f(n){n=(n||"").toLowerCase();if(!n)return -1;var c=A[n];for(var i=0;i<TM.length;i++)if(TM[i].c===(c||n.slice(0,3).toUpperCase()))return i;return -1}
 var h=f(q.get("h")),a=f(q.get("a"));if(h>=0&&a>=0){SEL.me=h;SEL.op=a;SEL.xi=null}else if(q.get("h"))alert("เกมยังไม่มีทีมของคู่นี้")})();
