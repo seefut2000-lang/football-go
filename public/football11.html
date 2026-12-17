@@ -100,7 +100,7 @@ var cur=0;function isH(id){return id===ctrl||(!!H2&&id===H2[1-cur].ctrl)}
 function mk(){P=[];for(var t=0;t<2;t++)for(var i=0;i<11;i++){var d=dir(t),f=FM[SF[t]][i];P.push({id:t*11+i,t:t,r:f[2],n:NM[t][i]||"",hx:(-PL+f[0]*PL*1.75)*d,hz:f[1]*PW*.85*d,x:0,z:0,vx:0,vz:0,a:t?M.PI:0,ph:R()*6,cd:0,th:0,tk:0})}
   B={x:0,y:0,z:0,vx:0,vy:0,vz:0,hold:-1,last:0,tgt:-1,rot:0}}
 function reset(kt){S.lk=-1;S.msg="";S.kind="";P.forEach(function(p){p.x=dir(p.t)<0?M.max(p.hx,2):M.min(p.hx,-2);p.z=p.hz;p.vx=p.vz=0;p.a=dir(p.t)<0?M.PI:0;p.cd=0;p.th=.5;p.sl=0;p.stm=1});
-  var k=[9,10,8,7,6].map(function(i){return P[kt*11+i]}).filter(function(q){return!q.out})[0];k.x=-.7*dir(kt);k.z=0;B.x=k.x;B.z=0;B.y=0;B.vx=B.vy=B.vz=0;B.hold=k.id;B.last=kt;B.tgt=-1;k.th=.9;S.m="ko";S.t=1.4;use(kt&&H2?1:0);if(kt===cur)ctrl=k.id;use(ME);cam.x=0;cam.z=0}
+  var k=[9,10,8,7,6].map(function(i){return P[kt*11+i]}).filter(function(q){return!q.out})[0]||P.filter(function(q){return!q.out&&q.r&&q.t===kt})[0]||P.filter(function(q){return!q.out&&q.r})[0];k.x=-.7*dir(kt);k.z=0;B.x=k.x;B.z=0;B.y=0;B.vx=B.vy=B.vz=0;B.hold=k.id;B.last=kt;B.tgt=-1;k.th=.9;S.m="ko";S.t=1.4;use(kt&&H2?1:0);if(kt===cur)ctrl=k.id;use(ME);cam.x=0;cam.z=0}
 function start(){PRO=NEXT;NEXT=null;ET=0;TRN=-1;newST();$("tip").style.display="none";["b2","b3","b4","b5"].forEach(function(i){$(i).classList.remove("hint")});H2=null;cur=0;ctrl=9;SC=[0,0];clock=0;SIDE=1;half=0;LV=LVS[$("lv").value]||LVS[1];MATCH=+$("mt").value||150;
   /* ความเก่งตามระดับทีม: -1 ทีมเล็ก, 0 ทีมกลาง, 1 ทีมใหญ่ */
   var adj=function(b,k){return{sp:b.sp*(1+.06*k),st:b.st+.1*k,err:b.err*(1-.3*k),sv:b.sv+.09*k}},T_=PRO&&PRO.tier||[0,0];if(PRO&&PRO.big)T_=[T_[0],T_[1]+.5];TL=[adj({sp:1,st:.5,err:1,sv:.58},T_[0]),adj(LV,T_[1])];T0=TL.slice();
@@ -202,7 +202,7 @@ function applyQ(){rs();if(!ren)return;ren.setPixelRatio(D);r3s();var q=gq();if(q
 // ---------- ลูกบอล/เตะ ----------
 function kick(p,dx,dz,sp,ly){B.lid=p.id;var l=hyp(dx,dz)||1;B.vx=dx/l*sp;B.vz=dz/l*sp;B.vy=ly;B.hold=-1;B.last=p.t;B.tgt=-1;B.lock=0;B.thru=0;B.shot=0;B.cv=0;B.y=.05;p.cd=.5;p.kk=.001;fx(sp>13?"kick":"head",sp*.25)}
 function nopp(p){var b=null,bd=1e9;for(var i=0;i<22;i++){var q=P[i];if(q.t===p.t)continue;var d=hyp(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b={p:q,d:d}}}return b}
-function pickT(p,ux,uz,human){var b=null,bs=-1e9;P.forEach(function(q){if(q.t!==p.t||q===p||q.r===0)return;var dx=q.x-p.x,dz=q.z-p.z,d=hyp(dx,dz);if(d<4||d>48)return;
+function pickT(p,ux,uz,human){var b=null,bs=-1e9;P.forEach(function(q){if(q.t!==p.t||q===p||q.r===0||q.out)return;var dx=q.x-p.x,dz=q.z-p.z,d=hyp(dx,dz);if(d<4||d>48)return;
   var s;if(human){var c=(dx*ux+dz*uz)/d;s=c*10-d*.1-(c<.3?20:0)}else{var o=nopp(q);s=(dx*dir(p.t))*.13-d*.07+M.min(5,o?o.d:5)*.8+(q.r===3?1:0)}if(!human)s-=lane(p,q)*4;if(s>bs){bs=s;b=q}});return b}
 function passTo(p,q,lob){var dx=q.x+q.vx*.4-p.x,dz=q.z+q.vz*.4-p.z,d=hyp(dx,dz);
   if(lob){var vy=cl(d*.17+3,5,10);kick(p,dx,dz,d/(2*vy/9.8),vy)}else kick(p,dx,dz,7+.55*d,0);
@@ -210,7 +210,7 @@ function passTo(p,q,lob){var dx=q.x+q.vx*.4-p.x,dz=q.z+q.vz*.4-p.z,d=hyp(dx,dz);
 function thru(p,q){var d=dir(p.t),tx=cl(q.x+q.vx*.6+d*9,-PL+3,PL-3),dx=tx-p.x,dz=q.z+q.vz*.6-p.z;
   kick(p,dx,dz,11+.6*hyp(dx,dz),0);B.tgt=q.id;B.thru=1;B.px=tx;B.pz=q.z+q.vz*.6;if(p.id===ctrl)ctrl=q.id;p.th=.5}
 function passAim(p,ux,uz,w){w=cl(w==null?.6:w,0,1);var sp=8+w*15,rng=sp/.55,best=null,bs=-1e9;
-  P.forEach(function(q){if(q.t!==p.t||q===p||q.r===0)return;var dx=q.x-p.x,dz=q.z-p.z,d=hyp(dx,dz);if(d<3||d>rng*.95)return;var c=(dx*ux+dz*uz)/d;if(c<.78)return;var sc=c*10-d*.03;if(sc>bs){bs=sc;best=q}});
+  P.forEach(function(q){if(q.t!==p.t||q===p||q.r===0||q.out)return;var dx=q.x-p.x,dz=q.z-p.z,d=hyp(dx,dz);if(d<3||d>rng*.95)return;var c=(dx*ux+dz*uz)/d;if(c<.78)return;var sc=c*10-d*.03;if(sc>bs){bs=sc;best=q}});
   if(best){var ax=best.x+best.vx*.35-p.x,az=best.z+best.vz*.35-p.z,al=hyp(ax,az)||1;ux=ux*.3+ax/al*.7;uz=uz*.3+az/al*.7}
   kick(p,ux,uz,sp,0);B.tgt=best?best.id:-1;B.lock=0;p.th=.5}
 function lane(p,q){var dx=q.x-p.x,dz=q.z-p.z,l=dx*dx+dz*dz||1,n=0;P.forEach(function(o){if(o.t===p.t)return;var u=cl(((o.x-p.x)*dx+(o.z-p.z)*dz)/l,.12,1);if(hyp(p.x+dx*u-o.x,p.z+dz*u-o.z)<1.7)n++});return n}
@@ -218,7 +218,7 @@ function aiPass(p,lob){var q=pickT(p,0,0,false);if(q)passTo(p,q,lob||(lane(p,q)>
 function aiShoot(p){var d=dir(p.t),k=P[(1-p.t)*11],tz=(k.z>0?-1:1)*(GW-.8)+(R()-.5)*1.8*TL[p.t].err;kick(p,d*PL-p.x,tz-p.z,21+R()*5,.8+R()*1.8);B.shot=1;shotStat(p);p.th=.6}
 function setPiece(type,t,sx,sz){var d=dir(t),gx=d*PL,tk=type==="pen"&&!P[t*11+9].out?P[t*11+9]:null,bd=1e9;
   if(!tk)P.forEach(function(q){var e=hyp(q.x-sx,q.z-sz);if(q.t===t&&q.r&&!q.out&&e<bd){bd=e;tk=q}});
-  var wall=0;P.forEach(function(q,i){q.vx=q.vz=0;q.sl=0;q.dv=0;if(q===tk)return;var k=i%11,own=q.t===t;
+  if(!tk)tk=P.filter(function(q){return!q.out&&q.r})[0];var wall=0;P.forEach(function(q,i){q.vx=q.vz=0;q.sl=0;q.dv=0;if(q===tk)return;var k=i%11,own=q.t===t;
     if(!k){if(!own&&type==="pen"){q.x=gx-d*.3;q.z=0}return}
     if(type==="corner"){if(own?k>=5:k<=7){q.x=gx-d*(own?6+R()*9:4+R()*8);q.z=(R()-.5)*17}}
     else if(type==="pen"){q.x=gx-d*(18+R()*7);q.z=(R()-.5)*32}
@@ -245,7 +245,7 @@ var SPD=.82; // ปรับความเร็วนักเตะตรง�
 function setV(p,vx,vz,dt){var k=M.min(1,dt*(vx*vx+vz*vz>p.vx*p.vx+p.vz*p.vz?5.5:8.5));p.vx+=(vx-p.vx)*k;p.vz+=(vz-p.vz)*k}
 function drive(p,tx,tz,sp,dt){var dx=tx-p.x,dz=tz-p.z,d=hyp(dx,dz);if(d<.35)setV(p,0,0,dt);else{var v=M.min(sp,d*2.6);setV(p,dx/d*v,dz/d*v,dt)}}
 function mv(p,dt){if(p.out)return;var sf=p.r===0?1:SPD;p.x=cl(p.x+p.vx*sf*dt,-PL-3,PL+3);p.z=cl(p.z+p.vz*sf*dt,-PW-3,PW+3);var s=hyp(p.vx,p.vz);if(s>.6){var da=M.atan2(p.vz,p.vx)-p.a;da=M.atan2(M.sin(da),M.cos(da));p.a+=da*M.min(1,dt*10)}p.ph+=s*dt*1.5}
-function sw(){if(PRO){PRO.ask=2.5;return}var b=-1,bd=1e9;for(var i=cur*11;i<cur*11+11;i++){var p=P[i];if(i===ctrl||p.r===0)continue;var d=hyp(p.x-B.x,p.z-B.z);if(d<bd){bd=d;b=i}}if(b>=0){ctrl=b;swc=.9}}
+function sw(){if(PRO){PRO.ask=2.5;return}var b=-1,bd=1e9;for(var i=cur*11;i<cur*11+11;i++){var p=P[i];if(i===ctrl||p.r===0||p.out)continue;var d=hyp(p.x-B.x,p.z-B.z);if(d<bd){bd=d;b=i}}if(b>=0){ctrl=b;swc=.9}}
 function human(p,dt){var jx=IN.x,jy=-IN.y,m=hyp(jx,jy),hold=B.hold===p.id,run=IN.sprint&&m>.12&&p.stm>.02,sp=(run?8.2:6.2)*(hold?.94:1)*(me(p)?sk("spd"):1),ux=m>.12?jx/m:M.cos(p.a),uz=m>.12?jy/m:M.sin(p.a);
   var car=B.hold>=0&&P[B.hold].t!==p.t?P[B.hold]:null;
   p.stm=cl((p.stm==null?1:p.stm)+dt*(run?-.17:.14),0,1);
@@ -334,14 +334,14 @@ function pickup(){if(B.hold>=0)return;var sp=hyp(B.vx,B.vz),best=-1,bd=9;
   if(p.r===0&&sp>17&&p.t!==B.last&&R()<TL[p.t].sv*(p.t===1||NET.ws?.7:1)){B.vx*=-.35;B.vz=B.vz*.5+(R()-.5)*8;B.vy=2.5;p.cd=.25;pt(p.id,1.2);B.last=p.t;B.cv=0;fx("save");return}
   if(p.r===0&&B.shot)pt(p.id,1.2);else if(best===B.tgt&&B.lid!==best&&P[B.lid||0].t===p.t)pt(B.lid||0,.15),ST.ast=B.lid;else if(B.last!==p.t)ST.ast=-1;
   B.hold=best;B.last=p.t;B.tgt=-1;p.th=.4+R()*.2}
-function give(t,sx,sz,fx2,fz2){var b=null,bd=1e9;P.forEach(function(p){if(p.t!==t||p.r===0)return;var d=hyp(p.x-sx,p.z-sz);if(d<bd){bd=d;b=p}});
+function give(t,sx,sz,fx2,fz2){var b=P.filter(function(q){return!q.out&&q.r})[0],bd=1e9;P.forEach(function(p){if(p.t!==t||p.r===0||p.out)return;var d=hyp(p.x-sx,p.z-sz);if(d<bd){bd=d;b=p}});
   b.x=sx;b.z=sz;b.vx=b.vz=0;b.a=M.atan2(fz2,fx2);b.th=1;B.x=sx;B.z=sz;B.y=0;B.vx=B.vy=B.vz=0;B.hold=b.id;B.last=t;B.tgt=-1;use(t&&H2?1:0);if(t===cur)ctrl=b.id;use(ME)}
 function bounds(){if(B.hold>=0){if(P[B.hold].r===0){B.x=cl(B.x,-PL+.1,PL-.1);return}if(M.abs(B.x)<=PL&&M.abs(B.z)<=PW)return}
   if(M.abs(B.x)>PL&&B.hold<0&&(M.abs(M.abs(B.z)-GW)<.12&&B.y<GH+.12||M.abs(B.y-GH)<.12&&M.abs(B.z)<GW)){B.x=(B.x>0?1:-1)*(PL-.05);B.vx*=-.55;B.vz+=(M.random()-.5)*7;B.cv=0;B.shot=0;fx("post");shakeScr();try{navigator.vibrate([60,40,60])}catch(e){}return}
   if(M.abs(B.x)>PL){if(M.abs(B.z)<GW&&B.y<GH){var t=(B.x>0?1:-1)===dir(0)?0:1;S.who=P[B.hold>=0?B.hold:B.lid||0].n;B.hold=-1;SC[t]++;var df_=SC[t]-SC[1-t],late=clock>76;S.txt=late&&df_===1?"ประตูชัยท้ายเกม!!":late&&df_===0?"ตีเสมอช็อกโลก!":df_===0?"ตีเสมอ!":df_===1&&SC[1-t]?"แซงนำ!":df_>=3?"ถล่มยับ!":"โกลลล!";S.m="goal";S.cl=VW.cel?4.2:1.4;S.rep=+VW.rep;S.lk=-1;S.dur=S.t=S.cl+(S.rep?4.6:0);var sc=B.lid||0;S.sc=P[sc].t===t?sc:t*11+9;if(P[sc].t===t){pt(sc,5);if(PRO&&t===0){if(sc===PRO.i)PRO.g++;else if(ST.ast===PRO.i)PRO.a++}}S.cel=VW.cel?R()*5|0:-1;S.k=1-t;S.w=t;fx("goal");return}
     var e=B.x>0?1:-1,df=dir(0)===e?1:0;
     if(B.last===df){var rc=1-df;setPiece("corner",rc,e*(PL-.4),(B.z>0?1:-1)*(PW-.4))}
-    else{var g=P[df*11];g.x=e*(PL-6);g.z=0;g.vx=g.vz=0;g.a=M.atan2(0,-e);g.th=.8;g.cd=0;B.x=g.x;B.z=0;B.y=0;B.vx=B.vy=B.vz=0;B.hold=g.id;B.last=df}
+    else{var g=[P[df*11]].concat(P.slice(df*11,df*11+11),P).filter(function(q){return!q.out})[0];g.x=e*(PL-6);g.z=0;g.vx=g.vz=0;g.a=M.atan2(0,-e);g.th=.8;g.cd=0;B.x=g.x;B.z=0;B.y=0;B.vx=B.vy=B.vz=0;B.hold=g.id;B.last=df}
     return}
   if(M.abs(B.z)>PW){var sg=B.z>0?1:-1;give(1-B.last,cl(B.x,-PL+3,PL-3),sg*(PW-.3),0,-sg)}}
 function netStop(){var s=B.x>0?1:-1,back=PL+1.8,side=GW-.45;if(M.abs(B.x)<=PL)return;
@@ -383,7 +383,7 @@ function upd(dt){
     if(h&&h.t===t&&h.r)ctrl=h.id;
     else if(B.hold<0&&B.tgt>=0&&P[B.tgt].t===t)ctrl=B.tgt;
     else if(P[ctrl].r===0||P[ctrl].out){sw();swc=.5}
-    else if(swc<=0&&!(P[ctrl].sl>0)){var bi=-1,bd=1e9;for(var i=t*11+1;i<t*11+11;i++){var q=P[i],d=hyp(q.x-B.x,q.z-B.z);if(d<bd){bd=d;bi=i}}if(bi!==ctrl&&bd<hyp(P[ctrl].x-B.x,P[ctrl].z-B.z)-3){ctrl=bi;swc=.5}}}
+    else if(swc<=0&&!(P[ctrl].sl>0)){var bi=-1,bd=1e9;for(var i=t*11+1;i<t*11+11;i++){var q=P[i];if(q.out)continue;var d=hyp(q.x-B.x,q.z-B.z);if(d<bd){bd=d;bi=i}}if(bi!==ctrl&&bd<hyp(P[ctrl].x-B.x,P[ctrl].z-B.z)-3){ctrl=bi;swc=.5}}}
   use(ME);if(PRO)ctrl=PRO.i;camStep(dt)}
 var CAMS={tv:[19,35,.62],near:[15,29,.85],high:[38,40,.55],top:[56,14,.8],fp:[15,29,.85]};
 function camStep(dt){var c=CAMS[VW.c],cele=S.m==="goal"&&S.cel>=0&&S.dur-S.t>.9,k=P[S.sc],
@@ -725,10 +725,10 @@ if(/[?&]squad/.test(location.search))(function(){
   function avatar(){var t=TM[0],h=L.hair;return'<svg viewBox="0 0 100 150" width="120" style="display:block;margin:auto"><circle cx="50" cy="30" r="'+(h==="afro"?30:21)+'" fill="'+(h==="afro"?L.hc:L.skin)+'"/><circle cx="50" cy="34" r="20" fill="'+L.skin+'"/>'+(h==="buzz"?"":'<path d="M29 30q3-24 21-22t21 22q-21-14-42 0" fill="'+L.hc+'"/>')+(h==="beard"?'<path d="M33 40q17 26 34 0q-17 10-34 0" fill="'+L.hc+'"/>':"")+'<path d="M22 62h56l8 22-13 4v16H27V88l-13-4z" fill="'+t.h[0]+'"/><text x="50" y="90" text-anchor="middle" font-size="22" font-weight="900" fill="'+t.h[1]+'">'+(+L.no||9)+'</text><path d="M29 104h42v16H29z" fill="'+t.h[1]+'"/><path d="M33 120h11v20H33zM56 120h11v20H56z" fill="'+L.skin+'"/><path d="M29 138h17v9H29zM54 138h17v9H54z" fill="'+L.boot+'"/></svg>'}
   var PAL={skin:["#fde0c8","#e2ab83","#c68642","#8d5524","#5c3a21"],hc:["#1b1210","#4a2c14","#d9a441","#b5352a","#e8e8e8"],boot:["#e8ff2a","#ff4d6d","#35d0ff","#ffffff","#111111"]};
   function who(n){return R_.players.filter(function(q){return n===undefined?q.uid===me:q.slot===n})[0]}
-  function team(t){var h='<section class="c t'+t+'"><h2>'+E(TM[t].n)+'</h2>';for(var i=0;i<11;i++){var p=who(t*11+i);h+='<div class="s'+(p&&p.uid===me?" me":"")+'"><b>'+(i?i+1:"GK")+'</b>'+(p?E(p.name)+(p.uid===R_.host?" 👑":""):'<span class="ai">AI</span>')+'</div>'}
+  function team(t){var h='<section class="c t'+t+'"><h2>'+E(TM[t].n)+'</h2>';for(var i=0;i<11;i++){var p=who(t*11+i);h+='<div class="s'+(p&&p.uid===me?" me":"")+'"><b>'+(i?i+1:"GK")+'</b>'+(p?E(p.name)+(p.uid===R_.host?" 👑":""):'<span class="ai">'+(i?"ว่าง":"AI")+'</span>')+'</div>'}
     return h+'<div class="row"><button data-j="'+t+'">เข้าทีมนี้</button><button data-j="'+t+'" data-g="1">เป็นประตู</button></div></section>'}
   function draw(){if(on)return;var h='<div class="w"><header><h1>สนามรวมพล 11 ต่อ 11</h1>'+(R_?'<button id="sqOut">ออกจากห้อง</button>':'<a href="/games.html">กลับ</a>')+'</header>';
-    if(!R_)h+=(msgs[0]?'<p role="alert" class="c">'+E(msgs[0])+'</p>':'')+'<div class="home"><section class="c"><h2>สร้างห้อง</h2><p>เป็นหัวห้อง ส่งรหัสให้เพื่อน แล้วกดเริ่มเมื่อพร้อม ช่องที่ว่าง AI เล่นแทน</p><button class="go full" id="sqMk">สร้างห้อง</button></section><section class="c"><h2>เข้าร่วมห้อง</h2><p>ใส่รหัส 4 หลักที่ได้จากหัวห้อง</p><input class="code" id="sqRc" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="รหัสห้อง"><button class="go full" id="sqJn">เข้าร่วมห้อง</button></section></div>';
+    if(!R_)h+=(msgs[0]?'<p role="alert" class="c">'+E(msgs[0])+'</p>':'')+'<div class="home"><section class="c"><h2>สร้างห้อง</h2><p>เป็นหัวห้อง ส่งรหัสให้เพื่อน แล้วกดเริ่มเมื่อพร้อม เล่นเท่าจำนวนคนในห้อง ถ้าไม่มีใครเป็นประตู AI เฝ้าให้</p><button class="go full" id="sqMk">สร้างห้อง</button></section><section class="c"><h2>เข้าร่วมห้อง</h2><p>ใส่รหัส 4 หลักที่ได้จากหัวห้อง</p><input class="code" id="sqRc" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="รหัสห้อง"><button class="go full" id="sqJn">เข้าร่วมห้อง</button></section></div>';
     else{h+='<div class="room"><section class="c me0"><h2>ตัวละครของคุณ</h2>'+avatar()+[["skin","ผิว"],["hc","ผม"],["boot","สตั๊ด"]].map(function(k){return'<div class="sw"><span>'+k[1]+'</span>'+PAL[k[0]].map(function(c){return'<button data-l="'+k[0]+'" data-v="'+c+'" class="'+(L[k[0]]===c?"on":"")+'" style="background:'+c+'" aria-label="'+k[1]+" "+c+'"></button>'}).join("")+"</div>"}).join("")+'<div class="row"><select data-l="hair" aria-label="ทรงผม">'+[["","ผมสั้น"],["buzz","สกินเฮด"],["quiff","เสยตั้ง"],["fringe","หน้าม้า"],["bun","มัดจุก"],["afro","แอฟโฟร"],["beard","เครา"]].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===L.hair?" selected":"")+">"+o[1]+"</option>"}).join("")+'</select><input data-l="no" type="number" min="1" max="99" value="'+(+L.no||9)+'" aria-label="เบอร์เสื้อ"></div></section>'+team(0)+team(1)+'</div>'+
       '<div class="c bar"><div>รหัสห้อง <div class="big">'+R_.code+'</div></div><div>ในห้อง '+R_.players.length+'/22 คน</div>'+(me===R_.host?'<button class="go" id="sqSt">เริ่มแข่ง</button>':"<div>รอหัวห้องกดเริ่ม</div>")+'</div><div class="c bar"><div style="flex-basis:100%">'+(msgs.map(E).join("<br>")||"ยังไม่มีข้อความ")+'</div><input id="sqCt" maxlength="100" placeholder="พิมพ์คุยกับเพื่อน" style="flex:1"><button id="sqCs">ส่ง</button></div>'}
     box.innerHTML=h+"</div>";
@@ -740,9 +740,11 @@ if(/[?&]squad/.test(location.search))(function(){
     [].forEach.call(box.querySelectorAll("[data-j]"),function(e){e.onclick=function(){set(+e.dataset.j,!!e.dataset.g)}});
     [].forEach.call(box.querySelectorAll("[data-l]"),function(e){if(e.dataset.v)e.onclick=function(){look(e.dataset.l,e.dataset.v)};else e.onchange=function(){look(e.dataset.l,e.value)}})}
   function join(code){var tk="";try{tk=localStorage.getItem("tk")}catch(e){}if(!tk){msgs=["ล็อกอินที่หน้าแรกก่อนนะ"];return draw()}
-    W_=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/squad");
+    msgs=["กำลังเชื่อมต่อ… เซิร์ฟเวอร์อาจใช้เวลาตื่นสักครู่"];draw();
+    fetch("/api/auth/me",{headers:{Authorization:"Bearer "+tk}}).then(function(r){if(r.ok)return open_(tk,code);msgs=[r.status===401?"การล็อกอินหมดอายุ กลับไปหน้าแรก ออกจากระบบ แล้วล็อกอินใหม่":"เซิร์ฟเวอร์ตอบผิดพลาด "+r.status];draw()}).catch(function(){msgs=["ต่อเซิร์ฟเวอร์ไม่ได้ เช็กเน็ตแล้วลองใหม่"];draw()})}
+  function open_(tk,code){W_=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/squad");
     W_.onopen=function(){tx({token:tk,code:code,look:L})};
-    W_.onclose=function(){if(on){S.run=0;alert("หลุดจากห้อง");location.reload()}else{R_=null;draw()}};
+    W_.onclose=function(){if(on){S.run=0;alert("หลุดจากห้อง");location.reload()}else{R_=null;if(/กำลังเชื่อมต่อ/.test(msgs[0]))msgs=["เชื่อมต่อห้องไม่ได้ ลองรีเฟรช หรือ deploy เซิร์ฟเวอร์ใหม่"];draw()}};
     W_.onmessage=function(ev){var m=JSON.parse(ev.data);
       if(m.err){msgs=[m.err];if(on){alert(m.err);location.reload()}}
       else if(m.room){R_=m.room;me=m.room.you;host=me===R_.host;if(on)people();else if(R_.on)begin();else draw()}
@@ -753,12 +755,12 @@ if(/[?&]squad/.test(location.search))(function(){
   function mine_(){var p=R_.players.filter(function(q){return q.uid===me})[0];return p?p.slot:9}
   /* ใครอยู่ช่องไหน + สร้างตัวละครตามที่แต่ง */
   function people(){var old=H;H={};R_.players.forEach(function(p){H[p.slot]=p.uid===me?{IN:IN,ACT:ACT}:old[p.slot]&&old[p.slot].uid===p.uid?old[p.slot]:{IN:{x:0,y:0,sprint:0,press:0},ACT:{shoot:0,pass:0,lob:0,sw:0,thru:0,pw:.5,pp:.6,cv:0}};H[p.slot].uid=p.uid;
-      P[p.slot].n=p.name;if(ren){sc3.remove(G3[p.slot].g);var keep=PRO;PRO={i:p.slot,look:p.look};G3[p.slot]=mkPl(P[p.slot]);PRO=keep;sc3.add(G3[p.slot].g)}});ctrl=mine_()}
-  function begin(){on=true;box.style.display="none";SEL.me=0;SEL.op=1;SEL.xi=null;NET.ws=null;NEXT=null;start();people();
+      P[p.slot].n=p.name;if(ren){sc3.remove(G3[p.slot].g);var keep=PRO;PRO={i:p.slot,look:p.look};G3[p.slot]=mkPl(P[p.slot]);PRO=keep;sc3.add(G3[p.slot].g)}});P.forEach(function(q){var was=q.out;q.out=!H[q.id]&&q.id%11!==0;if(was&&!q.out){q.x=q.hx;q.z=q.hz}});if(B.hold>=0&&P[B.hold].out)B.hold=-1;park();ctrl=mine_()}
+  function begin(){on=true;box.style.display="none";SEL.me=0;SEL.op=1;SEL.xi=null;NET.ws=null;NEXT=null;start();people();reset(0);park();ctrl=mine_();
     var isH0=isH,human0=human,upd1=upd;
     isH=function(id){return host?!!H[id]:isH0(id)};
     human=function(p,dt){var h=H[p.id];if(!h)return human0(p,dt);var c=ctrl,i=IN,a=ACT;ctrl=p.id;IN=h.IN;ACT=h.ACT;try{human0(p,dt)}finally{ctrl=c;IN=i;ACT=a}};
-    upd=function(dt){ctrl=mine_();if(host){upd1(dt);ctrl=mine_();T+=dt;if(T>.08){T=0;H2=[null,{ctrl:0}];var s=pack();H2=null;tx(s)}return}
+    upd=function(dt){ctrl=mine_();if(host){upd1(dt);park();ctrl=mine_();T+=dt;if(T>.08){T=0;H2=[null,{ctrl:0}];var s=pack();H2=null;tx(s)}return}
       P.forEach(function(p){p.x+=p.vx*dt;p.z+=p.vz*dt});if(B.hold<0){B.x+=B.vx*dt;B.z+=B.vz*dt}camStep(dt);
       T+=dt;if(T>.05){T=0;fpInput(function(){tx({in:[IN,ACT]})});ACT.shoot=ACT.pass=ACT.lob=ACT.thru=ACT.sw=ACT.call=ACT.dodge=0}}}
   draw();
