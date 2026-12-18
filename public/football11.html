@@ -253,15 +253,19 @@ function afterFoul(fk){var d=DARE;DARE=null;
   if(!d||P[d.a].out||P[d.b].out||TRN>=0)return setPiece.apply(null,fk);
   P.forEach(function(q){q.vx=q.vz=0;q.sl=0;q.tk=0});
   B.hold=-1;B.vx=B.vy=B.vz=0;S.m="dare";S.dr=d;S.fk=fk;S.t=S.dur=5;S.card=0;S.rep=0;S.msg="";S.lk=-1;S.kind="";fx("whistle")}
+function chalTo(d){var to=d.w===d.b?d.a:d.b;return(to!==d.w&&isH(to)&&!P[to].out)?to:-1}
+function chalDecline(d){var nm=P[d.to>=0?d.to:d.b].n||"คู่แข่ง";S.dr=null;setPiece.apply(null,S.fk);park();S.msg="🙅 "+nm+" ไม่รับคำท้า"}
 function dareStep(dt){var d=S.dr,t=P[d.b].t,go=0;
-  if(SQ){var A0=sqA(d.w);if(A0&&(A0.call||A0.dare))go=1;if(A0)A0.call=A0.dare=A0.kick=A0.shoot=A0.pass=A0.lob=A0.thru=A0.sw=A0.dodge=A0.skip=0;camStep(dt);if(go)fightStart(d);else if(S.t<=0){S.dr=null;setPiece.apply(null,S.fk);park()}return}
+  if(SQ&&d.ph===1){var Ac=sqA(d.to),ok=0,no=0;if(Ac){ok=Ac.dare||Ac.call||Ac.shoot;no=Ac.pass||Ac.dodge||Ac.skip||Ac.kick;Ac.call=Ac.dare=Ac.kick=Ac.shoot=Ac.pass=Ac.lob=Ac.thru=Ac.sw=Ac.dodge=Ac.skip=0}
+    camStep(dt);if(ok){S.msg="";fightStart(d)}else if(no||S.t<=0)chalDecline(d);return}
+  if(SQ){var A0=sqA(d.w);if(A0&&(A0.call||A0.dare))go=1;if(A0)A0.call=A0.dare=A0.kick=A0.shoot=A0.pass=A0.lob=A0.thru=A0.sw=A0.dodge=A0.skip=0;camStep(dt);if(go){var ct=chalTo(d);if(ct>=0){d.ph=1;d.to=ct;S.t=S.dur=6}else fightStart(d)}else if(S.t<=0){S.dr=null;setPiece.apply(null,S.fk);park()}return}
   use(H2?t:0);if(ACT.call||ACT.dare)go=1;ACT.call=ACT.dare=ACT.kick=ACT.shoot=ACT.pass=ACT.lob=ACT.thru=ACT.sw=ACT.dodge=ACT.skip=0;use(ME);
   if(H2){use(1-t);ACT.call=ACT.dare=ACT.kick=ACT.shoot=ACT.pass=ACT.lob=ACT.thru=ACT.sw=ACT.dodge=ACT.skip=0;use(ME)}
   camStep(dt);
   if(go)fightStart(d);else if(S.t<=0){S.dr=null;setPiece.apply(null,S.fk);park()}}
 function offerStep(dt){var o=OFR,t=P[o.b].t,go=0;o.t-=dt;
   if(SQ){var A1=sqA(o.w);if(A1&&A1.dare){go=1;A1.dare=0}}else{use(H2?t:0);if(ACT.dare)go=1;ACT.dare=0;use(ME)}
-  if(go&&!P[o.a].out&&!P[o.b].out){OFR=null;P.forEach(function(q){q.vx=q.vz=0;q.sl=0;q.tk=0});B.hold=-1;B.vx=B.vy=B.vz=0;S.fk=o.fk;fightStart({a:o.a,b:o.b});return}
+  if(go&&!P[o.a].out&&!P[o.b].out){OFR=null;P.forEach(function(q){q.vx=q.vz=0;q.sl=0;q.tk=0});B.hold=-1;B.vx=B.vy=B.vz=0;S.fk=o.fk;var dd={a:o.a,b:o.b,w:o.w},ct=SQ?chalTo(dd):-1;if(ct>=0){dd.ph=1;dd.to=ct;S.m="dare";S.dr=dd;S.t=S.dur=6;S.card=0;S.rep=0;S.msg="";S.lk=-1;S.kind="";fx("whistle")}else fightStart({a:o.a,b:o.b});return}
   if(o.t<=0)OFR=null}
 function fightStart(d){var a=P[d.a],b=P[d.b],mx=cl((a.x+b.x)/2,-PL+4,PL-4),mz=cl((a.z+b.z)/2,-PW+4,PW-4),dd=hyp(b.x-a.x,b.z-a.z),ang=dd>.2?M.atan2(b.z-a.z,b.x-a.x):(a.t?M.PI:0),ux=M.cos(ang),uz=M.sin(ang),gap=.95;
   a.x=a.bx=mx-ux*gap;a.z=a.bz=mz-uz*gap;b.x=b.bx=mx+ux*gap;b.z=b.bz=mz+uz*gap;a.a=ang;b.a=ang+M.PI;
@@ -300,14 +304,14 @@ function fightStep(dt){var F_=S.fg,a=P[F_.a],b=P[F_.b],fs=[a,b];S.t=60;
   if(!F_.end&&F_.c>=35){F_.end=2.4;if(F_.h[0]===F_.h[1]){a.stn=b.stn=5;a.pu=b.pu=a.dg=b.dg=0}else{var wi=F_.h[0]>F_.h[1]?0:1,w2=fs[wi],l2=fs[1-wi];F_.w=w2.id;F_.l=l2.id;pfs(w2.id).w++;pfs(l2.id).l++;w2.fw=2.4;l2.stn=10;w2.pu=l2.pu=w2.dg=l2.dg=0}fx("whistle")}
   fs.forEach(fgPlace);camStep(dt)}
 function fightFinish(){var fk=S.fk;P.forEach(function(q){q.pu=q.dg=q.hf=q.fw=q.kf=0});S.fg=null;S.dr=null;setPiece.apply(null,fk);park()}
-function fightHud(){var f=function(n){return n*D},fm=S.m==="fight"&&S.fg,dm=S.m==="dare"&&S.dr,key=(fm&&myFight())?1:(dm&&(!SQ||S.dr.w===ctrl))?2:0,FN="px Prompt,system-ui,sans-serif";
-  if(key!==lastFm){var was=lastFm;lastFm=key;["b1","b2","b3","b4","b5"].forEach(function(i,k){$(i).style.visibility=(key===2||(key===1&&k>2))?"hidden":""});
-    if(key===1){var sp='<span style="text-align:center;line-height:1.1">';$("b1").innerHTML=sp+"👊<br>ต่อย</span>";$("b2").innerHTML=sp+"🌀<br>หลบ</span>";$("b3").innerHTML=sp+"🦵<br>เตะ</span>"}else if(was>0)lat=-1}
-  var db=$("dare"),show=SQ?((!!dm&&S.dr.w===ctrl)||(!!OFR&&S.m==="play"&&OFR.w===ctrl)):((!!dm&&(H2?P[S.dr.b].t===ME:true))||(!!OFR&&S.m==="play"&&(H2?P[OFR.b].t===ME:true)));if(db.style.display!==(show?"block":"none"))db.style.display=show?"block":"none";
+function fightHud(){var f=function(n){return n*D},fm=S.m==="fight"&&S.fg,dm=S.m==="dare"&&S.dr,key=(fm&&myFight())?1:(dm&&SQ&&S.dr.ph===1)?(S.dr.to===ctrl?3:0):(dm&&(!SQ||S.dr.w===ctrl))?2:0,FN="px Prompt,system-ui,sans-serif";
+  if(key!==lastFm){var was=lastFm;lastFm=key;["b1","b2","b3","b4","b5"].forEach(function(i,k){$(i).style.visibility=(key===2||((key===1||key===3)&&k>2))?"hidden":""});
+    if(key===1||key===3){var sp='<span style="text-align:center;line-height:1.1">';$("b1").innerHTML=sp+(key===3?"✅<br>รับ":"👊<br>ต่อย")+"</span>";$("b2").innerHTML=sp+(key===3?"❌<br>ไม่รับ":"🌀<br>หลบ")+"</span>";$("b3").innerHTML=sp+"🦵<br>เตะ</span>"}else if(was>0)lat=-1}
+  var db=$("dare"),show=SQ?((!!dm&&S.dr.w===ctrl&&!S.dr.ph)||(!!OFR&&S.m==="play"&&OFR.w===ctrl)):((!!dm&&(H2?P[S.dr.b].t===ME:true))||(!!OFR&&S.m==="play"&&(H2?P[OFR.b].t===ME:true)));if(db.style.display!==(show?"block":"none"))db.style.display=show?"block":"none";
   if(show){var tx_="🥊 ท้าต่อย! ("+M.max(1,M.ceil(dm?S.t:OFR.t))+")";if(db.textContent!==tx_)db.textContent=tx_}
   var dt=RD;FT=FT.filter(function(q){q.t+=dt;return q.t<1.1});
   x.save();x.textAlign="center";x.textBaseline="middle";
-  if(dm){var nm=P[S.dr.a].n||"คนเสียบ",t1=SQ?(S.dr.w===ctrl?(S.dr.w===S.dr.b?"โดนเสียบ! ท้าต่อย "+nm+" ไหม?":"คุณเสียบ "+(P[S.dr.b].n||"คู่แข่ง")+" · ท้าต่อยไหม?"):"รอ "+(P[S.dr.w>=0?S.dr.w:S.dr.b].n||"คู่แข่ง")+" ตัดสินใจท้าต่อย…"):P[S.dr.b].t===ME?"โดนเสียบ! ท้าต่อย "+nm+" ไหม?":!H2?"คุณเสียบ "+(P[S.dr.b].n||"คู่แข่ง")+" · ท้าต่อยไหม?":"รอ "+(P[S.dr.b].n||"คู่แข่ง")+" ตัดสินใจท้าต่อย…";
+  if(dm){var nm=P[S.dr.a].n||"คนเสียบ",t1=SQ&&S.dr.ph===1?(S.dr.to===ctrl?(P[S.dr.w].n||"คู่แข่ง")+" ท้าคุณต่อย! รับไหม? ("+M.max(1,M.ceil(S.t))+")":S.dr.w===ctrl?"รอ "+(P[S.dr.to].n||"คู่แข่ง")+" ตอบรับคำท้า… ("+M.max(1,M.ceil(S.t))+")":"ท้าต่อยกันอยู่ รอคำตอบ…"):SQ?(S.dr.w===ctrl?(S.dr.w===S.dr.b?"โดนเสียบ! ท้าต่อย "+nm+" ไหม?":"คุณเสียบ "+(P[S.dr.b].n||"คู่แข่ง")+" · ท้าต่อยไหม?"):"รอ "+(P[S.dr.w>=0?S.dr.w:S.dr.b].n||"คู่แข่ง")+" ตัดสินใจท้าต่อย…"):P[S.dr.b].t===ME?"โดนเสียบ! ท้าต่อย "+nm+" ไหม?":!H2?"คุณเสียบ "+(P[S.dr.b].n||"คู่แข่ง")+" · ท้าต่อยไหม?":"รอ "+(P[S.dr.b].n||"คู่แข่ง")+" ตัดสินใจท้าต่อย…";
     x.font="800 "+f(22)+FN;x.lineWidth=f(5);x.strokeStyle="rgba(0,0,0,.7)";x.strokeText(t1,W/2,H*.27);x.fillStyle="#ffd23f";x.fillText(t1,W/2,H*.27)}
   if(fm){var F_=S.fg,pa=P[F_.a],pb=P[F_.b],bw=f(170),bh=f(14),y0=f(62),cx=W/2;
     [[pa,F_.h[0],-1],[pb,F_.h[1],1]].forEach(function(e){var p=e[0],h=cl(e[1],0,100)/100,x0=e[2]<0?cx-f(32)-bw:cx+f(32),w=bw*h;
@@ -700,10 +704,10 @@ function jup(e){if(e&&e.pointerId!==jid)return;jid=-1;IN.x=IN.y=0;jb.style.displ
 jz.addEventListener("pointermove",jmove);jz.addEventListener("pointerup",jup);jz.addEventListener("pointercancel",jup);
 function buzz(){try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}}
 // มีบอล: กดค้างชาร์จ ปล่อยเพื่อยิง / ไม่มีบอล: แย่งทันที
-function passDown(){if(S.m==="fight"){if(myFight())ACT.dodge=1;return}if(S.m!=="play")return;if(B.hold===ctrl)chp=performance.now();else ACT.pass=1}
+function passDown(){if(S.m==="dare"&&S.dr&&S.dr.ph===1){if(S.dr.to===ctrl)ACT.pass=1;return}if(S.m==="fight"){if(myFight())ACT.dodge=1;return}if(S.m!=="play")return;if(B.hold===ctrl)chp=performance.now();else ACT.pass=1}
 function passUp(cancel){if(!chp)return;if(!cancel&&B.hold===ctrl){var hd=performance.now()-chp;ACT.pp=M.min(1,hd/PCH_MS);if(hd>=600)ACT.wall=1;else ACT.pass=1}chp=0}
 function curlMove(dx,dy){if(!chg)return;var m=cl((dy-14)/55,0,1);crv.m=m>.05?m:0;crv.s=M.abs(dx)>16?(dx>0?-1:1):0}
-function shootDown(){if(S.m==="fight"){if(myFight())ACT.shoot=1;return}if(S.m!=="play")return;if(B.hold===ctrl){chg=performance.now();crv.m=0;crv.s=0}else{ACT.pw=.5;ACT.shoot=1}}
+function shootDown(){if(S.m==="dare"&&S.dr&&S.dr.ph===1){if(S.dr.to===ctrl)ACT.shoot=1;return}if(S.m==="fight"){if(myFight())ACT.shoot=1;return}if(S.m!=="play")return;if(B.hold===ctrl){chg=performance.now();crv.m=0;crv.s=0}else{ACT.pw=.5;ACT.shoot=1}}
 function shootUp(cancel){if(!chg)return;if(!cancel&&B.hold===ctrl){ACT.pw=M.min(1,(performance.now()-chg)/CH_MS);var cp0=P[ctrl],sg=crv.s||((cp0.z>0?-1:1)*dir(cp0.t));ACT.cv=crv.m>0?sg*(.25+.75*crv.m):0;ACT.shoot=1}chg=0;crv.m=0}
 var CF={sz:0,op:100,pos:{}},edit=0,wasRun=0,KEY="fg11_controls";
 try{var o=JSON.parse(localStorage.getItem(KEY));if(o&&o.pos)CF=o}catch(e){}
