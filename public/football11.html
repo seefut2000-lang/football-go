@@ -771,7 +771,7 @@ if(/[?&]squad/.test(location.search))(function(){
     [].forEach.call(box.querySelectorAll("[data-l]"),function(e){if(e.dataset.v)e.onclick=function(){look(e.dataset.l,e.dataset.v)};else e.onchange=function(){look(e.dataset.l,e.value)}})}
   function join(code,pw){var tk="";try{tk=localStorage.getItem("tk")}catch(e){}if(!tk){msgs=["ล็อกอินที่หน้าแรกก่อนนะ"];return draw()}
     msgs=["กำลังเชื่อมต่อ… เซิร์ฟเวอร์อาจใช้เวลาตื่นสักครู่"];draw();
-    fetch("/api/auth/me",{headers:{Authorization:"Bearer "+tk}}).then(function(r){if(r.ok)tkn=tk;return open_(tk,code,pw);msgs=[r.status===401?"การล็อกอินหมดอายุ กลับไปหน้าแรก ออกจากระบบ แล้วล็อกอินใหม่":"เซิร์ฟเวอร์ตอบผิดพลาด "+r.status];draw()}).catch(function(){msgs=["ต่อเซิร์ฟเวอร์ไม่ได้ เช็กเน็ตแล้วลองใหม่"];draw()})}
+    fetch("/api/auth/me",{headers:{Authorization:"Bearer "+tk}}).then(function(r){if(r.ok){tkn=tk;return open_(tk,code,pw)}msgs=[r.status===401?"การล็อกอินหมดอายุ กลับไปหน้าแรก ออกจากระบบ แล้วล็อกอินใหม่":"เซิร์ฟเวอร์ตอบผิดพลาด "+r.status];draw()}).catch(function(){msgs=["ต่อเซิร์ฟเวอร์ไม่ได้ เช็กเน็ตแล้วลองใหม่"];draw()})}
   var KEY=null,tkn=null,rtry=0,noRetry=false,PI=0,rcEl=null;
   function rc(v){if(!rcEl){rcEl=document.createElement("div");rcEl.style.cssText="position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:60;padding:8px 16px;border-radius:20px;background:#b3261e;color:#fff;font:700 14px Prompt,system-ui,sans-serif";rcEl.textContent="หลุดการเชื่อมต่อ กำลังต่อใหม่…";document.body.appendChild(rcEl)}rcEl.style.display=v?"":"none"}
   function open_(tk,code,pw,re){W_=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/squad");
