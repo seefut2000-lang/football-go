@@ -240,10 +240,10 @@ function taker(p,dt){var fr_=0,human_=isH(p.id)&&S.lt<(canAim(p)?15:7),d=dir(p.t
 function steal(p,h,slide,f){if(h.r===0||(h.spin>0&&!f))return;if(!f&&me(h)&&R()<(PRO.sk.dri-60)/80)return;var behind=M.cos(p.a-h.a)>.5;
   if(f||R()<(slide?(behind?.65:.14):.05)){var d=dir(p.t);p.cd=1;
     var fk=M.abs(h.x+d*PL)<16.5&&M.abs(h.z)<20.15?["pen",h.t,-d*(PL-11),0]:["free",h.t,h.x,h.z];
-    ST.fl[p.t]++;pt(p.id,-1);var card=0;if(p.r!==0){if(slide&&behind&&R()<.1)card=2;else if(R()<(slide?.6:.2))card=p.yc?2:1;if(card===1)p.yc=1}
-    var w_=SQ?(isH(h.id)?h.id:isH(p.id)?p.id:-1):-2;DARE=TRN<0&&card!==2&&!(h.stn>0)&&!p.out&&(SQ?w_>=0:(H2||h.t===0||p.t===0))?{a:p.id,b:h.id,w:w_}:null;if(!VW.rep&&!card){afterFoul(fk);return}
+    ST.fl[p.t]++;pt(p.id,-1);var card=0;if(p.r!==0){if(slide&&behind&&R()<(SQ?.03:.1))card=2;else if(R()<(slide?(SQ?.28:.6):(SQ?.07:.2)))card=p.yc?2:1;if(card===1)p.yc=1}
+    var w_=SQ?(isH(h.id)?h.id:isH(p.id)?p.id:-1):-2;DARE=SQ&&TRN<0&&card!==2&&!(h.stn>0)&&!p.out&&(SQ?w_>=0:(H2||h.t===0||p.t===0))?{a:p.id,b:h.id,w:w_}:null;if(!VW.rep&&!card){afterFoul(fk);return}
     p.tk=h.tk=.95;S.m="foul";S.fk=fk;S.fx=h.x;S.fz=h.z;S.card=card;S.cid=p.id;S.cl=.6;S.rep=VW.rep?1:0;S.dur=S.t=(S.rep?4.2:0)+(card?2:0);S.msg="ฟาวล์!";B.hold=-1;B.vx=B.vy=B.vz=0;fx("whistle");return}pt(p.id,1);h.cd=.7;B.hold=-1;B.vx=M.cos(p.a)*5;B.vz=M.sin(p.a)*5;B.vy=1.5;B.last=p.t;B.tgt=-1;p.cd=0;fx("land");
-  var w2_=SQ?(isH(h.id)?h.id:isH(p.id)?p.id:-1):-2;if(slide&&TRN<0&&!p.out&&!h.out&&!(h.stn>0)&&!DARE&&(SQ?w2_>=0:(H2||h.t===0||p.t===0)))OFR={a:p.id,b:h.id,w:w2_,t:3.5,fk:["free",h.t,h.x,h.z]}}
+  var w2_=SQ?(isH(h.id)?h.id:isH(p.id)?p.id:-1):-2;if(slide&&SQ&&TRN<0&&!p.out&&!h.out&&!(h.stn>0)&&!DARE&&(SQ?w2_>=0:(H2||h.t===0||p.t===0)))OFR={a:p.id,b:h.id,w:w2_,t:3.5,fk:["free",h.t,h.x,h.z]}}
 // ---------- ท้าต่อยหลังโดนเสียบ ----------
 function isHT(t){return!!H2||t===0}
 function sqA(id){return window.__sqAct?window.__sqAct(id):null}
