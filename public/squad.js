@@ -7,7 +7,7 @@ module.exports=(server,userOf)=>{
   const all=(r,o)=>r.p.forEach(p=>send(p.s,o));
   const info=r=>r.p.forEach(p=>send(p.s,{room:{code:r.code,you:p.uid,host:r.p[0].uid,on:r.on,players:r.p.map(q=>({uid:q.uid,name:q.name,slot:q.slot,look:q.look}))}}));
   const slot=(r,t,gk,me)=>(gk?[0]:ORDER).map(i=>t*11+i).find(n=>!r.p.some(p=>p!==me&&p.slot===n));
-  const look=l=>{l=l||{};const c=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'#2a1b10';return{skin:c(l.skin),hc:c(l.hc),boot:c(l.boot),hair:['','buzz','quiff','fringe','bun','afro','beard'].includes(l.hair)?l.hair:'',no:String(Math.min(99,Math.max(1,l.no|0))),face:'0',acc:['0','1','2','3'].includes(l.acc)?l.acc:'0'}};
+  const look=l=>{l=l||{};const c=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'#2a1b10';return{skin:c(l.skin),hc:c(l.hc),boot:c(l.boot),hair:['','buzz','quiff','fringe','bun','afro','beard'].includes(l.hair)?l.hair:'',no:String(Math.min(99,Math.max(1,l.no|0))),face:'0',acc:['0','1','2','3'].includes(l.acc)?l.acc:'0',cel:['r','0','1','2','3'].includes(String(l.cel))?String(l.cel):'r'}};
   server.on('upgrade',(req,s)=>{
     if(req.url!=='/squad')return;const key=req.headers['sec-websocket-key'];if(!key)return s.destroy();
     s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');
@@ -22,6 +22,7 @@ module.exports=(server,userOf)=>{
         me={s,uid:++r.n,name:String(user.name).slice(0,14),slot:n,look:look(m.look)};r.p.push(me);return info(r)}
       const host=r.p[0]===me;
       if(m.set){const n=slot(r,m.set.team?1:0,!!m.set.gk,me);if(!r.on){if(n!==undefined)me.slot=n;me.look=look(m.set.look)}info(r)}
+      else if(m.say!==undefined&&Date.now()-(me.say||0)>900){me.say=Date.now();all(r,{say:{u:me.uid,i:m.say|0}})}
       else if(m.end&&host){r.on=false;all(r,{end:m.end});info(r)}
       else if(m.start&&host){r.on=true;all(r,{go:1});info(r)}
       else if(m.in&&!host)send(r.p[0].s,{in:m.in,from:me.uid});
