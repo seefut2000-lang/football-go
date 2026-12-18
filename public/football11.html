@@ -894,7 +894,7 @@ if(/[?&]squad/.test(location.search))(function(){
       else if(m.go){if(!on)begin()}
       else if(m.chat){msgs=msgs.concat(m.chat).slice(-4);var f=$q("sqCt"),v=f&&f.value;draw();if($q("sqCt"))$q("sqCt").value=v||""}
       else if(m.in&&host){var p=R_.players.filter(function(q){return q.uid===m.from})[0],h=p&&H[p.slot];if(h){var i=m.in[0],a=m.in[1];Object.assign(h.IN,i);for(var k in a)if(k==="pw"||k==="pp"||k==="cv"||a[k])h.ACT[k]=a[k]}}
-      else if(m.k==="s"&&on&&!host){snap(expand(m));ctrl=mine_()}}}
+      else if(m.k==="s"&&on&&!host){gsnap(expand(m));ctrl=mine_()}}}
   function mine_(){var p=R_.players.filter(function(q){return q.uid===me})[0];return p?p.slot:9}
   /* ใครอยู่ช่องไหน + สร้างตัวละครตามที่แต่ง */
   function people(){var old=H;H={};R_.players.forEach(function(p){H[p.slot]=p.uid===me?{IN:IN,ACT:ACT}:old[p.slot]&&old[p.slot].uid===p.uid?old[p.slot]:{IN:{x:0,y:0,sprint:0,press:0},ACT:{shoot:0,pass:0,lob:0,sw:0,thru:0,pw:.5,pp:.6,cv:0}};H[p.slot].uid=p.uid;H[p.slot].look=p.look;if(p.a&&p.uid!==me){H[p.slot].IN.x=H[p.slot].IN.y=H[p.slot].IN.sprint=0}
@@ -974,6 +974,20 @@ if(/[?&]squad/.test(location.search))(function(){
   /* ส่งเฉพาะตัวที่อยู่ในสนามและมีค่าเปลี่ยน + ส่งเสียงให้เพื่อน */
   var LS={},full=true,LP={},fx0=fx;
   fx=function(n,s){if(host&&on&&S.run&&R_&&R_.players.length>1)NET.snd.push([n,s||0]);fx0(n,s)};
+  /* ลูกค้า (ไม่ใช่หัวห้อง): ไม่กระชากตำแหน่งตอนได้สแนปช็อตใหม่ แต่ค่อยๆ ไหลเข้าหาตำแหน่งจริง */
+  var ER={},EB=null;
+  function gsnap(m){var oP=P.map(function(q){return[q.x,q.z,q.a,q.out]}),oB=[B.x,B.y,B.z,B.hold];
+    snap(m);
+    P.forEach(function(q,j){var o=oP[j],ex=o[0]-q.x,ez=o[1]-q.z,ea=o[2]-q.a;ea=M.atan2(M.sin(ea),M.cos(ea));
+      if(q.out||o[3]||!(ex*ex+ez*ez<16)){ER[j]=null;return}
+      ER[j]=[ex,ez,ea];q.x+=ex;q.z+=ez;q.a+=ea});
+    if(B.hold>=0){EB=null;if(oB[3]===B.hold){B.x=oB[0];B.z=oB[2]}}
+    else{var bx=oB[0]-B.x,by=oB[1]-B.y,bz=oB[2]-B.z;
+      if(oB[3]>=0||!(bx*bx+bz*bz<36))EB=null;else{EB=[bx,by,bz];B.x+=bx;B.y+=by;B.z+=bz}}}
+  function gsm(dt){var k=M.min(1,dt*10);
+    P.forEach(function(q,j){var e=ER[j];if(!e)return;var dx=e[0]*k,dz=e[1]*k,da=e[2]*k;q.x-=dx;q.z-=dz;q.a-=da;e[0]-=dx;e[1]-=dz;e[2]-=da});
+    if(B.hold>=0){var h=P[B.hold];if(h){var kk=M.min(1,dt*16);B.x+=(h.x+M.cos(h.a)*.62-B.x)*kk;B.z+=(h.z+M.sin(h.a)*.62-B.z)*kk;B.y=0}}
+    else if(EB){var bx=EB[0]*k,by=EB[1]*k,bz=EB[2]*k;B.x-=bx;B.y-=by;B.z-=bz;EB[0]-=bx;EB[1]-=by;EB[2]-=bz}}
   function pack2(){var s=pack(),d=[];if(EVQ.length)s.ev=EVQ.splice(0);s.P.forEach(function(v,j){if(P[j].out){if(!full&&LS[j]==="out")return;LS[j]="out";d.push([j].concat(v));return}var k=v.join(",");if(full||LS[j]!==k){LS[j]=k;d.push([j].concat(v))}});full=false;delete s.P;s.d=d;return s}
   function expand(m){if(m.ev)m.ev.forEach(cmHandle);if(m.d){m.d.forEach(function(e){LP[e[0]]=e.slice(1)});m.P=P.map(function(p,j){return LP[j]||PK.map(function(k){return p[k]})})}return m}
   /* ไมค์: ต่อตรงเครื่องต่อเครื่อง (WebRTC) เสียงไม่ผ่านเซิร์ฟเวอร์ */
@@ -1010,9 +1024,9 @@ if(/[?&]squad/.test(location.search))(function(){
     human=function(p,dt){var h=H[p.id];if(!h)return human0(p,dt);
       if(p.r===0){if(h.ACT.dive){h.ACT.dive=0;if((p.dcd||0)<=0&&p.dv<=0){var jz=-h.IN.y,sg=M.abs(jz)>.25?(jz>0?1:-1):(B.z>p.z?1:-1);p.dv=.75;p.ds=sg;p.vz=sg*8.5;p.vx=0;p.dcd=1.3}}
         if(p.dv>0){p.vx*=1-dt*1.5;p.vz*=1-dt*1.5;return}}var c=ctrl,i=IN,a=ACT;ctrl=p.id;IN=h.IN;ACT=h.ACT;try{human0(p,dt)}finally{ctrl=c;IN=i;ACT=a}};
-    upd=function(dt){if(!on)return;ctrl=mine_();if(host){upd1(dt);park();track();if(!on||!S.run)return;ctrl=mine_();T+=dt;if(T>.08){T=0;H2=[null,{ctrl:0}];var s=pack2();H2=null;tx(s)}return}
-      P.forEach(function(p){p.x+=p.vx*dt;p.z+=p.vz*dt});if(B.hold<0){B.x+=B.vx*dt;B.z+=B.vz*dt}record(dt);camStep(dt);
-      T+=dt;if(T>.05){T=0;fpInput(function(){tx({in:[IN,ACT]})});ACT.shoot=ACT.pass=ACT.lob=ACT.thru=ACT.sw=ACT.call=ACT.dodge=ACT.dive=ACT.dare=ACT.kick=0}};window.G.upd=upd}
+    upd=function(dt){if(!on)return;ctrl=mine_();if(host){upd1(dt);park();track();if(!on||!S.run)return;ctrl=mine_();T+=dt;if(T>.04){T=0;H2=[null,{ctrl:0}];var s=pack2();H2=null;tx(s)}return}
+      P.forEach(function(p){p.x+=p.vx*dt;p.z+=p.vz*dt});if(B.hold<0){B.x+=B.vx*dt;B.z+=B.vz*dt}gsm(dt);record(dt);camStep(dt);
+      T+=dt;if(T>.03){T=0;fpInput(function(){tx({in:[IN,ACT]})});ACT.shoot=ACT.pass=ACT.lob=ACT.thru=ACT.sw=ACT.call=ACT.dodge=ACT.dive=ACT.dare=ACT.kick=0}};window.G.upd=upd}
   draw();
 })();
 (function(){var q=new URLSearchParams(location.search),A={"manchester city":"MCI","man city":"MCI","manchester united":"MUN","man united":"-","real madrid":"RMA","fc barcelona":"BAR","barça":"BAR"};
