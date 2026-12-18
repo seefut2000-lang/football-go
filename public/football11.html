@@ -975,10 +975,27 @@ if(/[?&]squad/.test(location.search))(function(){
   var LS={},full=true,LP={},fx0=fx;
   fx=function(n,s){if(host&&on&&S.run&&R_&&R_.players.length>1)NET.snd.push([n,s||0]);fx0(n,s)};
   /* ผู้เล่นที่ไม่ใช่หัวห้อง: ไม่วางตำแหน่งทับทันทีตอนได้สแนปช็อตใหม่ แต่ค่อยๆ ไหลเข้าหาตำแหน่งจริง ภาพจะไม่กระตุก */
-  var ER={},EB=null;
+  var ER={},EB=null,PR=null,PRid=-1;
+  /* ตัวละครของเราเอง: ขยับทันทีตามนิ้วที่ลาก (ใช้สูตรความเร็วเดียวกับหัวห้อง) แล้วค่อยปรับให้ตรงกับหัวห้องเมื่อคลาดเคลื่อนเกินพอดี */
+  function pcan(q){return !!q&&!q.out&&S.m==="play"&&!(q.sl>0)&&!(q.stn>0)&&!(q.dv>0)&&!(q.spin>0)&&!(B.tgt===q.id&&B.hold<0)&&!(IN.press&&B.hold!==q.id)}
+  function gpred(dt){var id=mine_(),q=P[id];if(!pcan(q)){PR=null;return}
+    if(!PR||PRid!==id){PR={x:q.x,z:q.z,vx:q.vx,vz:q.vz};PRid=id}
+    var jx=IN.x,jy=-IN.y,m=hyp(jx,jy),hold=B.hold===id,run=IN.sprint&&m>.12&&q.stm>.02,sp=(run?8.2:6.2)*(hold?.94:1),tx_=0,tz_=0;
+    if(m>.12){var kk=M.min(1,m);tx_=jx/m*sp*kk;tz_=jy/m*sp*kk}
+    var k=M.min(1,dt*(tx_*tx_+tz_*tz_>PR.vx*PR.vx+PR.vz*PR.vz?5.5:8.5));
+    PR.vx+=(tx_-PR.vx)*k;PR.vz+=(tz_-PR.vz)*k;PR.x+=PR.vx*dt;PR.z+=PR.vz*dt;
+    PR.x=cl(PR.x,-PL-1,PL+1);PR.z=cl(PR.z,-PW-1,PW+1);
+    q.x=PR.x;q.z=PR.z;q.vx=PR.vx;q.vz=PR.vz;ER[id]=null;
+    if(m>.12&&q.kk===0)q.a=M.atan2(PR.vz,PR.vx)}
   function gsnap(m){var oP=P.map(function(q){return[q.x,q.z,q.a,q.out]}),oB=[B.x,B.y,B.z,B.hold];
     snap(m);
-    P.forEach(function(q,j){var o=oP[j],ex=o[0]-q.x,ez=o[1]-q.z,ea=o[2]-q.a;ea=M.atan2(M.sin(ea),M.cos(ea));
+    P.forEach(function(q,j){
+      if(PR&&j===PRid){if(pcan(q)){var hx=q.x,hz=q.z,hvx=q.vx,hvz=q.vz,ex=PR.x-hx,ez=PR.z-hz,d=hyp(ex,ez);
+          if(d<6){var spd=hyp(PR.vx,PR.vz),R=1+.5*spd;
+            if(d>R){PR.x=hx+ex*R/d;PR.z=hz+ez*R/d}else if(spd<.3&&hyp(hvx,hvz)<.3){PR.x-=ex*.25;PR.z-=ez*.25}
+            q.x=PR.x;q.z=PR.z;q.vx=PR.vx;q.vz=PR.vz;ER[j]=null;return}}
+        PR=null}
+      var o=oP[j],ex=o[0]-q.x,ez=o[1]-q.z,ea=o[2]-q.a;ea=M.atan2(M.sin(ea),M.cos(ea));
       if(q.out||o[3]||!(ex*ex+ez*ez<16)){ER[j]=null;return}
       ER[j]=[ex,ez,ea];q.x+=ex;q.z+=ez;q.a+=ea});
     if(B.hold>=0){EB=null;if(oB[3]===B.hold){B.x=oB[0];B.z=oB[2]}}
@@ -1025,7 +1042,7 @@ if(/[?&]squad/.test(location.search))(function(){
       if(p.r===0){if(h.ACT.dive){h.ACT.dive=0;if((p.dcd||0)<=0&&p.dv<=0){var jz=-h.IN.y,sg=M.abs(jz)>.25?(jz>0?1:-1):(B.z>p.z?1:-1);p.dv=.75;p.ds=sg;p.vz=sg*8.5;p.vx=0;p.dcd=1.3}}
         if(p.dv>0){p.vx*=1-dt*1.5;p.vz*=1-dt*1.5;return}}var c=ctrl,i=IN,a=ACT;ctrl=p.id;IN=h.IN;ACT=h.ACT;try{human0(p,dt)}finally{ctrl=c;IN=i;ACT=a}};
     upd=function(dt){if(!on)return;ctrl=mine_();if(host){upd1(dt);park();track();if(!on||!S.run)return;ctrl=mine_();T+=dt;if(T>.04){T=0;H2=[null,{ctrl:0}];var s=pack2();H2=null;tx(s)}return}
-      P.forEach(function(p){p.x+=p.vx*dt;p.z+=p.vz*dt});if(B.hold<0){B.x+=B.vx*dt;B.z+=B.vz*dt}gsm(dt);record(dt);camStep(dt);
+      P.forEach(function(p){if(PR&&p.id===PRid)return;p.x+=p.vx*dt;p.z+=p.vz*dt});if(B.hold<0){B.x+=B.vx*dt;B.z+=B.vz*dt}gsm(dt);fpInput(function(){gpred(dt)});record(dt);camStep(dt);
       T+=dt;if(T>.03){T=0;fpInput(function(){tx({in:[IN,ACT]})});ACT.shoot=ACT.pass=ACT.lob=ACT.thru=ACT.sw=ACT.call=ACT.dodge=ACT.dive=ACT.dare=ACT.kick=0}};window.G.upd=upd}
   draw();
 })();
