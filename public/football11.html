@@ -946,19 +946,23 @@ if(/[?&]squad/.test(location.search))(function(){
   function sendTeams(tn,tc){tx({cfg:{tn:tn,tc:tc}})}
   /* ---------- นักพากย์ไทย (เสียงพูดในเบราว์เซอร์ ไม่เรียก API) ---------- */
   var CM={on:true,v:null,lt:{},ph:-1,gap:0,rel:0,pm:"",shotT:-9,shooter:-1,sayT:0,pt:[0,0],pk:0},EVQ=[];try{CM.on=localStorage.getItem("fg_cm")!=="0"}catch(e){}
-  function cmVoice(){if(!window.speechSynthesis)return null;var v=speechSynthesis.getVoices().filter(function(x){return/^th/i.test(x.lang)});return v[0]||null}
+  /* เลือกเสียงผู้ชายภาษาไทยก่อน (เช่น Niwat, Pattara) ถ้าเครื่องไม่มีจะใช้เสียงไทยที่มีแล้วลดโทนเสียงให้ทุ้ม */
+  function cmVoice(){if(!window.speechSynthesis)return null;var v=speechSynthesis.getVoices().filter(function(x){return/^th/i.test(x.lang)||/thai/i.test(x.name)});
+    var m=v.filter(function(x){return/niwat|pattara|male|man\b|ชาย|นิวัฒน์|ภัทร/i.test(x.name)&&!/female|woman|kanya|narisa|premwadee|หญิง/i.test(x.name)})[0];
+    CM.male=!!m;return m||v[0]||null}
   if(window.speechSynthesis)speechSynthesis.onvoiceschanged=function(){CM.v=cmVoice()};
   function say(t,pri){if(!CM.on||!window.speechSynthesis||document.hidden||!t)return;var ss=speechSynthesis;if(ss.speaking||ss.pending){if(pri<2)return;ss.cancel()}
-    var u=new SpeechSynthesisUtterance(t);u.lang="th-TH";if(!CM.v)CM.v=cmVoice();if(CM.v)u.voice=CM.v;u.rate=1.12;u.pitch=1.05;u.volume=.95;CM.sayT=performance.now()/1000;ss.speak(u)}
+    var u=new SpeechSynthesisUtterance(t);u.lang="th-TH";if(!CM.v)CM.v=cmVoice();if(CM.v)u.voice=CM.v;/* พากย์สดแบบตึงๆ: เสียงทุ้มผู้ชายวัยกลางคน พูดเร็ว หนักแน่น จังหวะสำคัญยิ่งเร่งและดัง */
+    var hot=pri>=3?1:pri>=2?.5:0;u.rate=1.12+.1*hot+(pri>=3?.04:0);u.pitch=CM.male?.9+.05*hot:.45+.08*hot;u.volume=1;CM.sayT=performance.now()/1000;ss.speak(u)}
   function pick(a){return a[Math.random()*a.length|0]}
   function nm(i){return i>=0&&P[i]?(P[i].n||"หมายเลข "+(i%11+1)):"เพื่อนร่วมทีม"}
   function cmHandle(e){var k=e[0],a=nm(e[1]),b=nm(e[2]),pri=e[3],tx=e[4]||"";
-    var T={pass:[a+" ส่งให้ "+b,a+" จ่ายบอลให้ "+b,"บอลไปที่ "+b+" แล้ว",a+" เขี่ยให้ "+b],
-      shot:[a+" ยิง!",a+" ซัดเต็มแรง!","ยิงแล้ว! "+a,a+" แหลมไปที่ประตู!"],
-      steal:[a+" ตัดบอลจาก "+b,a+" แย่งบอลมาได้","บอลเปลี่ยนมือ "+a+" ได้บอลแล้ว"],
-      save:[a+" เซฟไว้ได้!","ปัดออกไป! "+a+" เซฟสุดยอด","เซฟ! "+a+" ปิดประตู"],
-      goal:["ประตู! "+a+" ยิงเข้า"+(e[2]>=0?" จ่ายโดย "+b:"")+" สกอร์ "+tx,"โกลลล! "+a+" ทำประตูได้"+(e[2]>=0?" แอสซิสต์ "+b:"")+" "+tx,"เข้าาา! "+a+" ยิงเข้าไปแล้ว "+tx],
-      og:["ประตูเข้าตัวเอง! "+a+" ซวยแล้ว "+tx],poss:[tx],msg:[tx]}[k];if(T)say(pick(T),pri)}
+    var T={pass:[a+" ส่งให้ "+b+" ครับ",a+" จ่ายบอลให้ "+b+" เร็วๆ",a+" ซัพพอร์ตให้ "+b+" ครับ","บอลไปที่ "+b+" แล้วครับ",a+" เขี่ยให้ "+b+" ต่อเนื่อง"],
+      shot:[a+" ยิงงง!!",a+" ซัดเต็มข้อเลยครับ!",a+" เปิดสกรีนยิง!",a+" ปล่อยแล้วครับ!"],
+      steal:[a+" ตัดบอลจาก "+b+" ครับ!",a+" แย่งมาได้ เข้าไปตัวต่อตัว!","บอลเปลี่ยนมือ "+a+" ได้บอลแล้วครับ",a+" ชิงบอลมาได้ ดุดันมาก!"],
+      save:[a+" เซฟไว้ได้!! โอ้โห!","ปัดออกไป! "+a+" เซฟสุดยอดครับ",a+" ปิดประตูได้ ลูกนี้อันตรายมาก!"],
+      goal:["โกลลลลล!! "+a+" ยิงเข้าไปแล้วครับ"+(e[2]>=0?" จ่ายโดย "+b:"")+" สกอร์ "+tx,"เข้าาาา!! "+a+" ทำประตูได้ครับ"+(e[2]>=0?" แอสซิสต์ "+b:"")+" "+tx,"ประตูครับ!! "+a+" ซัดเข้าไปเต็มๆ "+tx+" สุดยอดจริงๆ"],
+      og:["ประตูเข้าตัวเอง!! "+a+" เสียจังหวะ ซวยแล้วครับ "+tx],poss:[tx],msg:[tx]}[k];if(T)say(pick(T),pri)}
   function emit(k,a,b,pri,tx){var g={pass:2.4,steal:3,shot:1,save:1,poss:9,msg:.6},n=performance.now()/1000;if(n-(CM.lt[k]||-9)<(g[k]||0))return;CM.lt[k]=n;var e=[k,a,b,pri,tx||""];EVQ.push(e);cmHandle(e)}
   function cmDetect(){var h=B.hold,n=performance.now()/1000;
     if(h>=0){if(CM.ph>=0&&h!==CM.ph&&CM.gap<1.5&&P[h].t!==P[CM.ph].t){if(P[h].r===0&&n-CM.shotT<3&&P[CM.shooter].t!==P[h].t)emit("save",h,CM.shooter,2);else emit("steal",h,CM.ph,2)}
