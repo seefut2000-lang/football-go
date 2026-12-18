@@ -237,8 +237,8 @@ function taker(p,dt){var fr_=0,human_=isH(p.id)&&S.lt<(canAim(p)?15:7),d=dir(p.t
   else if(S.lt>1.2){if(S.kind==="pen")aiShoot(p);else if(S.kind==="corner"){var q=pickT(p,0,0,false);if(q)passTo(p,q,true)}
     else if(hyp(d*PL-p.x,p.z)<29){aiShoot(p);B.vy=3.6+R()*1.4}else aiPass(p,false)}
   if(!fr_)p.vx=p.vz=0}
-function steal(p,h,slide){if(h.r===0||h.spin>0)return;if(me(h)&&R()<(PRO.sk.dri-60)/80)return;var behind=M.cos(p.a-h.a)>.5;
-  if(R()<(slide?(behind?.65:.14):.05)){var d=dir(p.t);p.cd=1;
+function steal(p,h,slide,f){if(h.r===0||(h.spin>0&&!f))return;if(!f&&me(h)&&R()<(PRO.sk.dri-60)/80)return;var behind=M.cos(p.a-h.a)>.5;
+  if(f||R()<(slide?(behind?.65:.14):.05)){var d=dir(p.t);p.cd=1;
     var fk=M.abs(h.x+d*PL)<16.5&&M.abs(h.z)<20.15?["pen",h.t,-d*(PL-11),0]:["free",h.t,h.x,h.z];
     ST.fl[p.t]++;pt(p.id,-1);var card=0;if(p.r!==0){if(slide&&behind&&R()<.1)card=2;else if(R()<(slide?.6:.2))card=p.yc?2:1;if(card===1)p.yc=1}
     var w_=SQ?(isH(h.id)?h.id:isH(p.id)?p.id:-1):-2;DARE=TRN<0&&card!==2&&!(h.stn>0)&&!p.out&&(SQ?w_>=0:(H2||h.t===0||p.t===0))?{a:p.id,b:h.id,w:w_}:null;if(!VW.rep&&!card){afterFoul(fk);return}
@@ -335,7 +335,10 @@ function human(p,dt){var jx=IN.x,jy=-IN.y,m=hyp(jx,jy),hold=B.hold===p.id,run=IN
   if(!hold&&B.tgt===p.id&&B.hold<0&&(ACT.shoot||ACT.pass))p.buf={s:ACT.shoot,a:ACT.pass,w:ACT.pw,pp:ACT.pp,t:.7};
   if(p.buf){p.buf.t-=dt;if(p.buf.t<=0)p.buf=null;else if(hold){ACT.shoot=p.buf.s;ACT.pass=p.buf.a;ACT.pw=p.buf.w;ACT.pp=p.buf.pp;p.buf=null}}
   if(p.sl>0){p.sl-=dt;p.vx*=1-dt*2.2;p.vz*=1-dt*2.2;ACT.shoot=ACT.pass=ACT.lob=ACT.thru=0;
-    if(car&&hyp(car.x-p.x,car.z-p.z)<1.5){p.sl=0;if(R()<.75)steal(p,car,1)}return}
+    if(car&&hyp(car.x-p.x,car.z-p.z)<1.5){p.sl=0;if(R()<.75)steal(p,car,1);return}
+    /* เสียบโดนคนที่ไม่ได้ถือบอล (เช่นคนที่แพ้ต่อยแล้วยืนมึน) = ฟาวล์ */
+    if(S.m==="play"&&TRN<0){var vv=null,vd=1e9,bd_=hyp(B.x-p.x,B.z-p.z);P.forEach(function(q){if(q.t===p.t||q.out||q.r===0||q.id===B.hold)return;var d_=hyp(q.x-p.x,q.z-p.z);if(d_>=1.25||d_>=vd)return;if(!(q.stn>0)&&bd_<2.2)return;vv=q;vd=d_});if(vv){p.sl=0;steal(p,vv,1,1)}}
+    return}
   var rcv=B.tgt===p.id&&B.hold<0;
   if(rcv){var mt=meet(p,7.6),mx=mt[0]-p.x,mz=mt[1]-p.z,ml=hyp(mx,mz),rs=M.min(B.thru?8.6:7,ml*4),nx=m>.12?jx*2:0,nz=m>.12?jy*2:0;
     setV(p,(ml>.1?mx/ml*rs:0)+nx,(ml>.1?mz/ml*rs:0)+nz,dt);ACT.shoot=ACT.thru=ACT.lob=0}
