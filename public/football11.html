@@ -802,22 +802,30 @@ if(/[?&]squad/.test(location.search))(function(){
       for(var k in pt)if(!best||pt[k]>pt[best])best=k;S.run=0;tx({end:{sc:[SC[0],SC[1]],goals:goals,mvp:best===null?"":P[best].n}})}}
   function back(x){sum=x;on=false;S.run=0;S.m="idle";$q("ov").style.display="none";box.style.display="";draw();box.scrollTop=0}
   function result(){if(!sum)return"";return'<section class="c" style="margin-bottom:12px;text-align:center"><h2>จบแมตช์</h2><div class="big">RED '+(+sum.sc[0])+" - "+(+sum.sc[1])+' BLUE</div>'+sum.goals.map(function(g){return"<div>⚽ "+E(TM[g.t?1:0].n)+": "+(g.by<0?"เข้าประตูตัวเอง "+E(g.name):E(g.name)+(g.asName?" (จ่าย: "+E(g.asName)+")":""))+"</div>"}).join("")+(sum.mvp?"<h2>🏆 MVP: "+E(sum.mvp)+"</h2>":"")+"</section>"}
-  var SAY=["ส่งมา!","ว่าง!","ระวัง!","เก่งมาก 👏","ขอบคุณ"],BUB=[],bl=null;
-  function bubble(m){var p=R_&&R_.players.filter(function(q){return q.uid===m.u})[0];if(!p||!on)return;BUB=BUB.filter(function(b){if(b.s===p.slot){b.e.remove();return false}return true});
-    var e=document.createElement("div");e.textContent=SAY[m.i]||"";e.style.cssText="position:fixed;left:0;top:0;z-index:7;pointer-events:none;padding:4px 10px;border-radius:14px;background:#fff;color:#111;font:800 14px Prompt,system-ui,sans-serif;box-shadow:0 2px 8px #0006";document.body.appendChild(e);BUB.push({s:p.slot,e:e,t:Date.now()+2200});if(!bl)bl=requestAnimationFrame(bubTick)}
-  function bubTick(){bl=null;var now=Date.now();
-    BUB=BUB.filter(function(b){if(now>b.t){b.e.remove();return false}var p=P[b.s],q=pr(p.x,4.4,p.z),sx=innerWidth/W;b.e.style.display=q[2]>0?"":"none";b.e.style.transform="translate("+(q[0]*sx)+"px,"+(q[1]*sx)+"px) translate(-50%,-100%)";return true});
-    if(BUB.length)bl=requestAnimationFrame(bubTick)}
-  function ui(){var wrap=document.createElement("div");wrap.style.cssText="position:fixed;left:10px;top:calc(96px + env(safe-area-inset-top,0px));z-index:6;display:none;flex-direction:column;gap:6px;align-items:flex-start";document.body.appendChild(wrap);
+  var SAY=["ส่งมา!","ว่าง!","ระวัง!","เก่งมาก 👏","ขอบคุณ"],BUB=[];
+  function bubble(m){var p=R_&&R_.players.filter(function(q){return q.uid===m.u})[0];if(!p||!on)return;var n=Date.now();BUB=BUB.filter(function(b){return b.s!==p.slot});BUB.push({s:p.slot,txt:SAY[m.i]||"",t0:n,t:n+2800})}
+  /* วาดฟองสัญญาณบนเลเยอร์เดียวกับลูกศร/เส้นเล็ง ให้ตามหัวตัวละครเป๊ะ ไม่ใช้กล่อง HTML ลอย */
+  function drawBub(){if(!BUB.length)return;var now=Date.now(),f=D;BUB=BUB.filter(function(b){return now<=b.t});
+    BUB.forEach(function(b){var p=P[b.s];if(!p||p.out)return;var q=pr(p.x,2.5,p.z);if(!(q[2]>0)||q[0]<-1e4)return;
+      var age=now-b.t0,left=b.t-now,sc=age<160?.6+.4*(age/160):1,al=left<400?left/400:1;
+      x.save();x.globalAlpha=M.max(0,M.min(1,al));x.font="800 "+(16*f)+"px Prompt,system-ui,sans-serif";x.textAlign="center";x.textBaseline="middle";
+      var w=x.measureText(b.txt).width+f*26,h=f*32,tail=f*9,by=q[1]-tail-h;
+      x.translate(q[0],q[1]);x.scale(sc,sc);x.translate(-q[0],-q[1]);
+      x.fillStyle="rgba(0,0,0,.35)";rr(q[0]-w/2+f*2,by+f*3,w,h,f*16,"rgba(0,0,0,.35)");
+      rr(q[0]-w/2,by,w,h,f*16,"#fff");
+      x.fillStyle="#fff";x.beginPath();x.moveTo(q[0]-f*8,by+h-f*1);x.lineTo(q[0]+f*8,by+h-f*1);x.lineTo(q[0],q[1]-f*1);x.closePath();x.fill();
+      x.fillStyle="#111";x.fillText(b.txt,q[0],by+h/2+f*1);x.restore()})}
+  var hud0=hud;hud=function(){hud0();drawBub()};
+  function ui(){var wrap=document.createElement("div");wrap.style.cssText="position:fixed;left:10px;top:calc(96px + env(safe-area-inset-top,0px));z-index:6;display:none;flex-direction:column;gap:6px;align-items:flex-start;opacity:.88";document.body.appendChild(wrap);var row=document.createElement("div");row.style.cssText="display:flex;gap:6px";wrap.appendChild(row);
     var open=document.createElement("button"),menu=document.createElement("div"),dv=document.createElement("button");
-    var st="padding:8px 12px;border:1px solid #5ef2ff;border-radius:20px;background:#05120acc;color:#fff;font:700 13px Prompt,system-ui,sans-serif";open.style.cssText=st;open.textContent="💬 สื่อสาร";menu.style.cssText="display:none;flex-direction:column;gap:6px";
+    var st="padding:6px 11px;border:1px solid #5ef2ff;border-radius:16px;background:#05120acc;color:#fff;font:700 12px Prompt,system-ui,sans-serif",ic="width:34px;height:34px;padding:0;border:1px solid #5ef2ff;border-radius:50%;background:#05120acc;color:#fff;font:700 16px Prompt,system-ui,sans-serif;line-height:1;touch-action:none";open.style.cssText=ic;open.textContent="💬";open.title=open.ariaLabel="สื่อสาร";menu.style.cssText="display:none;flex-direction:column;gap:6px";
     SAY.forEach(function(t,i){var b=document.createElement("button");b.style.cssText=st;b.textContent=t;b.onpointerdown=function(e){e.preventDefault();e.stopPropagation();tx({say:i});menu.style.display="none"};menu.appendChild(b)});
-    open.onpointerdown=function(e){e.preventDefault();e.stopPropagation();menu.style.display=menu.style.display==="none"?"flex":"none"};wrap.appendChild(open);wrap.appendChild(menu);
-    var mb=document.createElement("button"),mm=document.createElement("div");mb.style.cssText=st;mb.textContent="🔇 ปิดเสียงเพื่อน";mm.style.cssText="display:none;flex-direction:column;gap:6px";
+    open.onpointerdown=function(e){e.preventDefault();e.stopPropagation();menu.style.display=menu.style.display==="none"?"flex":"none"};row.appendChild(open);wrap.appendChild(menu);
+    var mb=document.createElement("button"),mm=document.createElement("div");mb.style.cssText=ic;mb.textContent="🔇";mb.title=mb.ariaLabel="ปิดเสียงเพื่อน";mm.style.cssText="display:none;flex-direction:column;gap:6px";
     function mfill(){mm.innerHTML="";R_.players.filter(function(q){return q.uid!==me}).forEach(function(q){var b=document.createElement("button");b.style.cssText=st;b.textContent=(muted[q.uid]?"🔇 ":"🔊 ")+q.name;b.onpointerdown=function(e){e.preventDefault();e.stopPropagation();setMute(q.uid);mfill()};mm.appendChild(b)})}
-    mb.onpointerdown=function(e){e.preventDefault();e.stopPropagation();if(mm.style.display==="none"){mfill();mm.style.display="flex"}else mm.style.display="none"};wrap.appendChild(mb);wrap.appendChild(mm);
-    [["🎙 คุยทีม",1,"KeyT"],["📢 คุยทุกคน",2,"KeyY"]].forEach(function(v){var b=document.createElement("button");b.style.cssText=st;b.textContent=v[0];b.style.touchAction="none";
-      b.onpointerdown=function(e){e.preventDefault();e.stopPropagation();pttDown(v[1])};b.onpointerup=b.onpointercancel=function(e){e.preventDefault();pttUp(v[1])};wrap.appendChild(b);
+    mb.onpointerdown=function(e){e.preventDefault();e.stopPropagation();if(mm.style.display==="none"){mfill();mm.style.display="flex"}else mm.style.display="none"};row.appendChild(mb);wrap.appendChild(mm);
+    [["🎙",1,"KeyT","คุยทีม"],["📢",2,"KeyY","คุยทุกคน"]].forEach(function(v){var b=document.createElement("button");b.style.cssText=ic;b.textContent=v[0];b.title=b.ariaLabel=v[3];
+      b.onpointerdown=function(e){e.preventDefault();e.stopPropagation();pttDown(v[1])};b.onpointerup=b.onpointercancel=function(e){e.preventDefault();pttUp(v[1])};row.appendChild(b);
       addEventListener("keydown",function(e){if(on&&e.code===v[2]&&!e.repeat&&document.activeElement.tagName!=="INPUT")pttDown(v[1])});addEventListener("keyup",function(e){if(on&&e.code===v[2])pttUp(v[1])})});
     dv.style.cssText="position:fixed;right:calc(22px + env(safe-area-inset-right,0px));bottom:240px;z-index:6;width:84px;height:84px;border-radius:50%;border:2px solid #ffd23f;background:#e0b800d9;color:#111;font:800 15px Prompt,system-ui,sans-serif;display:none";dv.textContent="พุ่งเซฟ";
     dv.onpointerdown=function(e){e.preventDefault();e.stopPropagation();ACT.dive=1};document.body.appendChild(dv);
