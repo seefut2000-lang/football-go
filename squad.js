@@ -1,8 +1,3 @@
-diff --git a/squad.js b/squad.js
-index c4f183d..a3645a9 100644
---- a/squad.js
-+++ b/squad.js
-@@ -1,11 +1,11 @@
  // ห้อง 11v11: เครื่องหัวห้องคำนวณเกม เซิร์ฟเวอร์จัดห้องและส่งต่อข้อความ
  const crypto=require('crypto');
  module.exports=(server,userOf)=>{
