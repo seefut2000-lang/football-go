@@ -2,9 +2,8 @@
 const crypto=require('crypto');
 module.exports=(server,userOf)=>{
   const rooms=new Map(),ORDER=[9,10,7,8,6,5,2,3,1,4],GRACE=60000,fails=new Map();
-  const frame=o=>{const d=Buffer.from(JSON.stringify(o)),n=d.length;return Buffer.concat([n<126?Buffer.from([129,n]):Buffer.from([129,126,n>>8,n&255]),d])};
-  const sendRaw=(s,f)=>{if(!s||s.destroyed||s.writableLength>131072)return;s.write(f)};
-  const send=(s,o)=>{if(!s||s.destroyed||s.writableLength>131072)return;sendRaw(s,frame(o))};
+  const send=(s,o)=>{if(!s||s.destroyed||s.writableLength>131072)return;const d=Buffer.from(JSON.stringify(o)),n=d.length;
+    s.write(Buffer.concat([n<126?Buffer.from([129,n]):Buffer.from([129,126,n>>8,n&255]),d]))};
   const all=(r,o)=>r.p.forEach(p=>send(p.s,o));
   const info=r=>r.p.forEach(p=>send(p.s,{room:{code:r.code,you:p.uid,key:p.key,host:r.p[0].uid,on:r.on,len:r.len,pw:!!r.pw,players:r.p.map(q=>({uid:q.uid,name:q.name,slot:q.slot,look:q.look,rd:!!q.rd,a:!!q.away}))}}));
   const slot=(r,t,gk,me)=>(gk?[0]:ORDER).map(i=>t*11+i).find(n=>!r.p.some(p=>p!==me&&p.slot===n));
@@ -45,7 +44,7 @@ module.exports=(server,userOf)=>{
       else if(m.end&&host){r.on=false;r.p.forEach(p=>p.rd=false);all(r,{end:m.end});info(r)}
       else if(m.start&&host){r.on=true;all(r,{go:1});info(r)}
       else if(m.in&&!host)send(r.p[0].s,{in:m.in,from:me.uid});
-      else if(m.k==='s'&&host){const f=frame(m);r.p.slice(1).forEach(p=>sendRaw(p.s,f))}
+      else if(m.k==='s'&&host)r.p.slice(1).forEach(p=>send(p.s,m));
       else if(m.chat&&Date.now()-chat>800){chat=Date.now();all(r,{chat:me.name+': '+String(m.chat).slice(0,100)})}
     }
     s.on('data',d=>{buf=Buffer.concat([buf,d]);
