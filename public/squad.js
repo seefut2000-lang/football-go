@@ -23,6 +23,8 @@ module.exports=(server,userOf)=>{
       const host=r.p[0]===me;
       if(m.set){const n=slot(r,m.set.team?1:0,!!m.set.gk,me);if(!r.on){if(n!==undefined)me.slot=n;me.look=look(m.set.look)}info(r)}
       else if(m.say!==undefined&&Date.now()-(me.say||0)>900){me.say=Date.now();all(r,{say:{u:me.uid,i:m.say|0}})}
+      else if(m.sig&&m.sig.d){const t=r.p.find(p=>p.uid===m.sig.to);if(t&&t!==me)send(t.s,{sig:{from:me.uid,d:m.sig.d}})}
+      else if(m.mic!==undefined&&Date.now()-(me.mt||0)>150){me.mt=Date.now();all(r,{mic:{u:me.uid,m:m.mic|0}})}
       else if(m.end&&host){r.on=false;all(r,{end:m.end});info(r)}
       else if(m.start&&host){r.on=true;all(r,{go:1});info(r)}
       else if(m.in&&!host)send(r.p[0].s,{in:m.in,from:me.uid});
