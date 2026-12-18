@@ -773,11 +773,11 @@ if(/[?&]squad/.test(location.search))(function(){
       else if(m.go){if(!on)begin()}
       else if(m.chat){msgs=msgs.concat(m.chat).slice(-4);var f=$q("sqCt"),v=f&&f.value;draw();if($q("sqCt"))$q("sqCt").value=v||""}
       else if(m.in&&host){var p=R_.players.filter(function(q){return q.uid===m.from})[0],h=p&&H[p.slot];if(h){var i=m.in[0],a=m.in[1];Object.assign(h.IN,i);for(var k in a)if(k==="pw"||k==="pp"||k==="cv"||a[k])h.ACT[k]=a[k]}}
-      else if(m.k==="s"&&on&&!host){snap(m);ctrl=mine_()}}}
+      else if(m.k==="s"&&on&&!host){snap(expand(m));ctrl=mine_()}}}
   function mine_(){var p=R_.players.filter(function(q){return q.uid===me})[0];return p?p.slot:9}
   /* ใครอยู่ช่องไหน + สร้างตัวละครตามที่แต่ง */
   function people(){var old=H;H={};R_.players.forEach(function(p){H[p.slot]=p.uid===me?{IN:IN,ACT:ACT}:old[p.slot]&&old[p.slot].uid===p.uid?old[p.slot]:{IN:{x:0,y:0,sprint:0,press:0},ACT:{shoot:0,pass:0,lob:0,sw:0,thru:0,pw:.5,pp:.6,cv:0}};H[p.slot].uid=p.uid;H[p.slot].look=p.look;
-      P[p.slot].n=p.name;if(ren){sc3.remove(G3[p.slot].g);var keep=PRO;PRO={i:p.slot,look:p.look};G3[p.slot]=mkPl(P[p.slot]);PRO=keep;dress(G3[p.slot],p.slot>10?1:0);sc3.add(G3[p.slot].g)}});P.forEach(function(q){var was=q.out;q.out=!H[q.id]&&q.id%11!==0;if(was&&!q.out){q.x=q.hx;q.z=q.hz}});if(B.hold>=0&&P[B.hold].out)B.hold=-1;park();ctrl=mine_()}
+      P[p.slot].n=p.name;if(ren){sc3.remove(G3[p.slot].g);var keep=PRO;PRO={i:p.slot,look:p.look};G3[p.slot]=mkPl(P[p.slot]);PRO=keep;dress(G3[p.slot],p.slot>10?1:0);sc3.add(G3[p.slot].g)}});P.forEach(function(q){var was=q.out;q.out=!H[q.id]&&q.id%11!==0;if(was&&!q.out){q.x=q.hx;q.z=q.hz}});if(B.hold>=0&&P[B.hold].out)B.hold=-1;park();full=true;ctrl=mine_()}
   /* จดคนยิง/คนจ่าย (เครื่องหัวห้อง) แล้วสรุปตอนจบ */
   function track(){if(B.hold>=0&&hist[hist.length-1]!==B.hold)hist.push(B.hold);
     for(var t=0;t<2;t++)if(SC[t]>sc0[t]){var n=hist.length,a=hist[n-1],b=hist[n-2],ok=a!==undefined&&P[a].t===t;
@@ -803,14 +803,19 @@ if(/[?&]squad/.test(location.search))(function(){
     addEventListener("keydown",function(e){if(on&&mine_()%11===0&&e.code==="Space"&&S.run)ACT.dive=1});
     setInterval(function(){wrap.style.display=on&&S.run?"flex":"none";dv.style.display=on&&S.run&&mine_()%11===0?"block":"none"},200)}
   ui();
-  function begin(){sum=null;hist=[];goals=[];sc0=[0,0];on=true;box.style.display="none";SEL.me=0;SEL.op=1;SEL.xi=null;NET.ws=null;NEXT=null;start();people();reset(0);park();ctrl=mine_();
+  /* ส่งเฉพาะตัวที่อยู่ในสนามและมีค่าเปลี่ยน + ส่งเสียงให้เพื่อน */
+  var LS={},full=true,LP={},fx0=fx;
+  fx=function(n,s){if(host&&on&&S.run&&R_&&R_.players.length>1)NET.snd.push([n,s||0]);fx0(n,s)};
+  function pack2(){var s=pack(),d=[];s.P.forEach(function(v,j){if(P[j].out)return;var k=v.join(",");if(full||LS[j]!==k){LS[j]=k;d.push([j].concat(v))}});full=false;delete s.P;s.d=d;return s}
+  function expand(m){if(m.d){m.d.forEach(function(e){LP[e[0]]=e.slice(1)});m.P=P.map(function(p,j){return LP[j]||PK.map(function(k){return p[k]})})}return m}
+  function begin(){sum=null;LS={};LP={};full=true;hist=[];goals=[];sc0=[0,0];on=true;box.style.display="none";SEL.me=0;SEL.op=1;SEL.xi=null;NET.ws=null;NEXT=null;start();people();reset(0);park();ctrl=mine_();
     if(wrapped)return;wrapped=true;
     var isH0=isH,human0=human,upd1=upd;
     isH=function(id){return host?!!H[id]:isH0(id)};
     human=function(p,dt){var h=H[p.id];if(!h)return human0(p,dt);
       if(p.r===0){if(h.ACT.dive){h.ACT.dive=0;if((p.dcd||0)<=0&&p.dv<=0){var jz=-h.IN.y,sg=M.abs(jz)>.25?(jz>0?1:-1):(B.z>p.z?1:-1);p.dv=.75;p.ds=sg;p.vz=sg*8.5;p.vx=0;p.dcd=1.3}}
         if(p.dv>0){p.vx*=1-dt*1.5;p.vz*=1-dt*1.5;return}}var c=ctrl,i=IN,a=ACT;ctrl=p.id;IN=h.IN;ACT=h.ACT;try{human0(p,dt)}finally{ctrl=c;IN=i;ACT=a}};
-    upd=function(dt){if(!on)return;ctrl=mine_();if(host){upd1(dt);park();track();if(!on||!S.run)return;ctrl=mine_();T+=dt;if(T>.08){T=0;H2=[null,{ctrl:0}];var s=pack();H2=null;tx(s)}return}
+    upd=function(dt){if(!on)return;ctrl=mine_();if(host){upd1(dt);park();track();if(!on||!S.run)return;ctrl=mine_();T+=dt;if(T>.08){T=0;H2=[null,{ctrl:0}];var s=pack2();H2=null;tx(s)}return}
       P.forEach(function(p){p.x+=p.vx*dt;p.z+=p.vz*dt});if(B.hold<0){B.x+=B.vx*dt;B.z+=B.vz*dt}camStep(dt);
       T+=dt;if(T>.05){T=0;fpInput(function(){tx({in:[IN,ACT]})});ACT.shoot=ACT.pass=ACT.lob=ACT.thru=ACT.sw=ACT.call=ACT.dodge=ACT.dive=0}};window.G.upd=upd}
   draw();
