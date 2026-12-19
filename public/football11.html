@@ -908,7 +908,7 @@ if(/[?&]squad/.test(location.search))(function(){
       else if(m.mic){if(m.mic.m)tkm[m.mic.u]=m.mic.m;else delete tkm[m.mic.u];vshow()}
       else if(m.go){if(!on)begin()}
       else if(m.chat){msgs=msgs.concat(m.chat).slice(-4);var f=$q("sqCt"),v=f&&f.value;draw();if($q("sqCt"))$q("sqCt").value=v||""}
-      else if(m.in&&host){var p=R_.players.filter(function(q){return q.uid===m.from})[0],h=p&&H[p.slot];if(h){var i=m.in[0],a=m.in[1];Object.assign(h.IN,i);for(var k in a)if(k==="pw"||k==="pp"||k==="cv"||a[k])h.ACT[k]=a[k]}}
+      else if(m.in&&host){var p=R_.players.filter(function(q){return q.uid===m.from})[0],h=p&&H[p.slot];if(h){var i=m.in[0],a=m.in[1];if(m.in[2]!==undefined)h.q=m.in[2];Object.assign(h.IN,i);for(var k in a)if(k==="pw"||k==="pp"||k==="cv"||a[k])h.ACT[k]=a[k]}}
       else if(m.k==="s"&&on&&!host){gsnap(expand(m));ctrl=mine_()}}}
   function mine_(){var p=R_.players.filter(function(q){return q.uid===me})[0];return p?p.slot:9}
   /* ใครอยู่ช่องไหน + สร้างตัวละครตามที่แต่ง */
@@ -995,61 +995,101 @@ if(/[?&]squad/.test(location.search))(function(){
   fx=function(n,s){if(host&&on&&S.run&&R_&&R_.players.length>1)NET.snd.push([n,s||0]);fx0(n,s)};
   /* ผู้เล่นที่ไม่ใช่หัวห้อง: เก็บสแนปช็อตย้อนหลังสั้นๆ แล้วเล่นภาพให้ต่อเนื่อง (interpolation) ไม่กระโดดแม้เน็ตมาเป็นช่วงๆ
      ส่วนตัวละครของเราเองเดาล่วงหน้าให้ขยับทันที แล้วค่อยๆ ปรับให้ตรงกับหัวห้อง */
-  var SB=[],RX={},RB=null,OFS=null,LE=0,DL=120,DLt=120,ITV=50,LTS=-1e9,OFFO=null,PR=null,PRid=-1,PRc=null,PRw=null;
+  var SB=[],RX={},RB=null,OFS=null,LE=0,DL=100,DLt=100,ITV=35,LTS=-1e9,OFFO=null,PR=null,PRid=-1,PRc=null,PRw=null,PRa=0,PCUM=[0,0],PHB=[],SQN=0,RTT=0,KP=null,PD=0,NOPD=0,LCK=0;
   function pcan(q){return !!q&&!q.out&&S.m==="play"&&!(q.sl>0)&&!(q.stn>0)&&!(q.dv>0)&&!(q.spin>0)&&!(B.tgt===q.id&&B.hold<0)}
   function aS(rt){var n=SB.length,i=n-1;while(i>0&&SB[i].ts>rt)i--;var a=SB[i],b=SB[i+1];
-    if(!b||rt<a.ts)return{a:a,b:null,f:0,e:M.min(.2,M.max(0,rt-a.ts))};
+    if(!b||rt<a.ts)return{a:a,b:null,f:0,e:M.min(.3,M.max(0,(rt-a.ts)/1000))};
     return{a:a,b:b,f:cl((rt-a.ts)/((b.ts-a.ts)||1),0,1),e:0}}
   function smp(s,j){var a=s.a.P[j];if(!a)return null;var b=s.b&&s.b.P[j];
     if(b){if(!a[14]&&!b[14]){var dx=b[0]-a[0],dz=b[1]-a[1];if(dx*dx+dz*dz<36){var f=s.f,da=b[4]-a[4];da=M.atan2(M.sin(da),M.cos(da));
         return[a[0]+dx*f,a[1]+dz*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f,a[4]+da*f]}}
       return s.f<.5?a:b}
-    if(a[14])return a;var e=s.e;return[a[0]+a[2]*e,a[1]+a[3]*e,a[2],a[3],a[4]]}
+    if(a[14])return a;var e=s.e,sf=P[j]&&P[j].r===0?1:SPD;return[a[0]+a[2]*sf*e,a[1]+a[3]*sf*e,a[2],a[3],a[4]]}
   function smpB(s){var a=s.a.B,b=s.b&&s.b.B;if(!a)return null;
     if(b){var dx=b[0]-a[0],dz=b[2]-a[2];if(dx*dx+dz*dz<64){var f=s.f;return[a[0]+dx*f,a[1]+(b[1]-a[1])*f,a[2]+dz*f,a[3]+(b[3]-a[3])*f,a[4]+(b[4]-a[4])*f,a[5]+(b[5]-a[5])*f]}return s.f<.5?a:b}
     var e=s.e;return[a[0]+a[3]*e,a[1],a[2]+a[5]*e,a[3],a[4],a[5]]}
-  function gapply(dt){if(!SB.length)return;DL+=cl(DLt-DL,-dt*30,dt*100);var hn=performance.now()-(OFS||0),A=aS(hn-DL),own=mine_(),A0=null;
+  function gapply(dt){if(!SB.length)return;var now=performance.now();DL+=cl(DLt-DL,-dt*60,dt*100);var hn=now-(OFS||0),A=aS(hn-DL),own=mine_(),A0=null;
     P.forEach(function(q,j){if(PR&&j===PRid)return;var sm=A;if(j===own){A0=A0||aS(hn);sm=A0}
-      var o=smp(sm,j);if(!o)return;var x=o[0],z=o[1],rp=RX[j];
-      if(rp){var ex=x-(rp[0]+o[2]*dt),ez=z-(rp[1]+o[3]*dt),dd=hyp(ex,ez);if(dd>.04&&dd<6){var kb=M.min(1,dt*10);x=rp[0]+o[2]*dt+ex*kb;z=rp[1]+o[3]*dt+ez*kb}}
+      var o=smp(sm,j);if(!o)return;var x=o[0],z=o[1],rp=RX[j],sf=q.r===0?1:SPD;
+      if(rp){var ex=x-(rp[0]+o[2]*sf*dt),ez=z-(rp[1]+o[3]*sf*dt),dd=hyp(ex,ez);if(dd>.04&&dd<6){var kb=M.min(1,dt*10);x=rp[0]+o[2]*sf*dt+ex*kb;z=rp[1]+o[3]*sf*dt+ez*kb}}
       if(j===own){if(PRw){var ww=hyp(PRw.x-x,PRw.z-z);OFFO=ww<3?[PRw.x-x,PRw.z-z]:null;PRw=null}
         if(OFFO){var k=M.min(1,dt*8);OFFO[0]-=OFFO[0]*k;OFFO[1]-=OFFO[1]*k;x+=OFFO[0];z+=OFFO[1]}}
       RX[j]=[x,z];q.x=x;q.z=z;q.vx=o[2];q.vz=o[3];q.a=o[4]});
-    if(B.hold>=0){var h=P[B.hold];if(h){var kk=M.min(1,dt*16);B.x+=(h.x+M.cos(h.a)*.62-B.x)*kk;B.z+=(h.z+M.sin(h.a)*.62-B.z)*kk;B.y=0}}
-    else{var ob=smpB(A);if(ob){var bx_=ob[0],bz_=ob[2];
-      if(RB){var fx_=bx_-(RB[0]+ob[3]*dt),fz_=bz_-(RB[1]+ob[5]*dt),bd_=hyp(fx_,fz_);if(bd_>.08&&bd_<8){var kc=M.min(1,dt*10);bx_=RB[0]+ob[3]*dt+fx_*kc;bz_=RB[1]+ob[5]*dt+fz_*kc}}
-      RB=[bx_,bz_];B.x=bx_;B.y=ob[1];B.z=bz_;B.vx=ob[3];B.vy=ob[4];B.vz=ob[5]}}
-    if(B.hold>=0)RB=null}
+    var oq=P[own];
+    if(KP&&(S.m!=="play"||now-KP.t>700))KP=null;
+    if(KP){B.x=KP.x;B.y=KP.y;B.z=KP.z;B.vx=KP.vx;B.vy=KP.vy;B.vz=KP.vz;B.hold=-1;B.dh=-1;RB=null;PD=0;return}
+    if(PD&&(S.m!=="play"||now-PD>350||(B.hold>=0&&B.hold!==own)||now<NOPD||!pcan(oq)))PD=0;
+    if(!PD&&B.hold<0&&dt>0&&now>=NOPD)PD=chkPick(oq,now);
+    if(B.hold===own||PD){ownHold(dt,oq);RB=null;if(B.hold===own)PD=0;return}
+    B.dh=-1;
+    var ob=smpB(A);if(!ob)return;
+    var dh=B.hold>=0||(A.a&&A.a.B&&A.a.B[6]>=0);
+    if(dh){RB=null;B.x=ob[0];B.y=ob[1];B.z=ob[2];B.vx=ob[3];B.vy=ob[4];B.vz=ob[5];return}
+    /* บอลลอยอิสระใกล้ตัวเรา: ใช้ภาพล่าสุด (ไม่หน่วงเหมือนคนอื่น) ให้ตรงกับตัวเราที่เดาล่วงหน้า */
+    if(oq){var ol=smpB(aS(hn+cl(RTT/2,25,150)));if(ol){var dq=hyp(oq.x-ol[0],oq.z-ol[2]),w=cl((10-dq)/6,0,1);if(w>0)ob=ob.map(function(v,i){return v+(ol[i]-v)*w})}}
+    var bx_=ob[0],bz_=ob[2];
+    if(RB){var fx_=bx_-(RB[0]+ob[3]*dt),fz_=bz_-(RB[1]+ob[5]*dt),bd_=hyp(fx_,fz_);if(bd_>.08&&bd_<8){var kc=M.min(1,dt*10);bx_=RB[0]+ob[3]*dt+fx_*kc;bz_=RB[1]+ob[5]*dt+fz_*kc}}
+    RB=[bx_,bz_];B.x=bx_;B.y=ob[1];B.z=bz_;B.vx=ob[3];B.vy=ob[4];B.vz=ob[5]}
+  /* เลี้ยงบอล: สูตรเดียวกับหัวห้อง (บอลหมุนรอบตัว รัศมีขยายตามความเร็ว ตามติดเท้า) */
+  function ownHold(dt,p){if(!p)return;
+    if(B.dh!==p.id){B.dh=p.id;var d0=hyp(B.x-p.x,B.z-p.z);B.da=d0>.25&&d0<3?M.atan2(B.z-p.z,B.x-p.x):p.a}
+    var dd=M.atan2(M.sin(p.a-B.da),M.cos(p.a-B.da));B.da+=dd*M.min(1,dt*16);
+    var rr=.62+M.min(hyp(p.vx,p.vz),9)*.028,k=dt>0?M.min(1,dt*40):1;
+    B.x+=(p.x+M.cos(B.da)*rr-B.x)*k;B.z+=(p.z+M.sin(B.da)*rr-B.z)*k;B.y=0;B.vx=p.vx;B.vz=p.vz;B.vy=0}
+  /* วิ่งชนบอลที่ว่างอยู่ → ให้บอลติดเท้าทันทีบนจอเรา แล้วรอหัวห้องยืนยัน */
+  function chkPick(q,now){if(!q||q.r===0||!pcan(q)||B.y>1||hyp(B.vx,B.vz)>14)return 0;
+    var d=hyp(q.x-B.x,q.z-B.z);if(d>1.05)return 0;
+    for(var i=0;i<22;i++){var o=P[i];if(o===q||o.out||o.r===0||o.stn>0)continue;if(hyp(o.x-B.x,o.z-B.z)<d+.15)return 0}
+    return now}
+  /* เตะ/ยิง: เดาวิถีลูกทันทีที่กด ไม่ต้องรอไป-กลับเซิร์ฟเวอร์ */
+  function kickPredict(sq){var id=mine_(),p=P[id],now=performance.now();
+    if(KP||!p||p.r===0||B.hold!==id||S.m!=="play"||S.lk>=0||!pcan(p)||ACT.cv)return;
+    var jx=IN.x,jy=-IN.y,m=hyp(jx,jy),ux=m>.12?jx/m:M.cos(p.a),uz=m>.12?jy/m:M.sin(p.a),dx,dz,sp,vy,w;
+    if(ACT.shoot){w=cl(ACT.pw==null?.5:ACT.pw,0,1);dx=dir(p.t)*PL-p.x;dz=(m>.3?jy*(GW-.5):0)-p.z;sp=18+w*10;vy=1.2+w*w*4}
+    else if(ACT.pass&&!ACT.shoot){w=cl(ACT.pp==null?.6:ACT.pp,0,1);sp=8+w*15;var rng=sp/.55,best=null,bs=-1e9;
+      P.forEach(function(q){if(q.t!==p.t||q===p||q.r===0||q.out||q.stn>0)return;var ex=q.x-p.x,ez=q.z-p.z,d=hyp(ex,ez);if(d<3||d>rng*.95)return;var c=(ex*ux+ez*uz)/d;if(c<.78)return;var sc=c*10-d*.03;if(sc>bs){bs=sc;best=q}});
+      dx=ux;dz=uz;if(best){var ax=best.x+best.vx*.35-p.x,az=best.z+best.vz*.35-p.z,al=hyp(ax,az)||1;dx=ux*.3+ax/al*.7;dz=uz*.3+az/al*.7}vy=0}
+    else return;
+    var l=hyp(dx,dz)||1;KP={t:now,seq:sq,x:B.x,y:.05,z:B.z,vx:dx/l*sp,vy:vy,vz:dz/l*sp};NOPD=now+700;PD=0}
+  function kpStep(dt){if(!KP)return;KP.vy-=9.8*dt;KP.x+=KP.vx*dt;KP.y+=KP.vy*dt;KP.z+=KP.vz*dt;if(KP.y<0){KP.y=0;KP.vy=KP.vy<-1.6?-KP.vy*.52:0}var f=M.exp(-(KP.y<.05?.55:.04)*dt);KP.vx*=f;KP.vz*=f}
   function gpred(dt){var id=mine_(),q=P[id];
     if(!pcan(q)){if(PR){PRw={x:PR.x,z:PR.z};PR=null;PRc=null}return}
-    if(!PR||PRid!==id){PR={x:q.x,z:q.z,vx:q.vx,vz:q.vz};PRid=id;PRc=null}
+    if(!PR||PRid!==id){PR={x:q.x,z:q.z,vx:q.vx,vz:q.vz};PRid=id;PRc=null;PRa=q.a}
     var jx=IN.x,jy=-IN.y,m=hyp(jx,jy),hold=B.hold===id,run=IN.sprint&&m>.12&&q.stm>.02,sp=(run?8.2:6.2)*(hold?.94:1),tx_=0,tz_=0;
     if(IN.press&&!hold){var bx=B.x+B.vx*.25-PR.x,bz=B.z+B.vz*.25-PR.z,bd=hyp(bx,bz)||1;tx_=bx/bd*7.6;tz_=bz/bd*7.6}
     else if(m>.12){var kk=M.min(1,m);tx_=jx/m*sp*kk;tz_=jy/m*sp*kk}
     var k=M.min(1,dt*(tx_*tx_+tz_*tz_>PR.vx*PR.vx+PR.vz*PR.vz?5.5:8.5));
-    PR.vx+=(tx_-PR.vx)*k;PR.vz+=(tz_-PR.vz)*k;PR.x+=PR.vx*dt;PR.z+=PR.vz*dt;
-    if(PRc){var f=M.min(1,dt*8);PR.x+=PRc[0]*f;PR.z+=PRc[1]*f;PRc[0]-=PRc[0]*f;PRc[1]-=PRc[1]*f}
-    PR.x=cl(PR.x,-PL-1,PL+1);PR.z=cl(PR.z,-PW-1,PW+1);
-    q.x=PR.x;q.z=PR.z;q.vx=PR.vx;q.vz=PR.vz;
-    if(m>.12&&q.kk===0)q.a=M.atan2(PR.vz,PR.vx)}
-  function gsnap(m){var now=performance.now(),ts=typeof m.ts==="number"?m.ts:null;
+    PR.vx+=(tx_-PR.vx)*k;PR.vz+=(tz_-PR.vz)*k;
+    var sf=q.r===0?1:SPD;PR.x+=PR.vx*sf*dt;PR.z+=PR.vz*sf*dt;
+    if(PRc){var f=M.min(1,dt*10),cx=PRc[0]*f,cz=PRc[1]*f;PR.x+=cx;PR.z+=cz;PCUM[0]+=cx;PCUM[1]+=cz;PRc[0]-=cx;PRc[1]-=cz}
+    PR.x=cl(PR.x,-PL-3,PL+3);PR.z=cl(PR.z,-PW-3,PW+3);
+    var s_=hyp(PR.vx,PR.vz);if(s_>.6){var da=M.atan2(PR.vz,PR.vx)-PRa;da=M.atan2(M.sin(da),M.cos(da));PRa+=da*M.min(1,dt*10)}
+    q.x=PR.x;q.z=PR.z;q.vx=PR.vx;q.vz=PR.vz;q.a=PRa}
+  function gsnap(m){var now=performance.now(),ts=typeof m.ts==="number"?m.ts:null,own0=mine_(),had=B.hold===own0;
     if(ts===null){ts=now;OFS=0}
     else{if(ts<LTS-1000){SB=[];RX={};RB=null;OFS=null;LE=0;LTS=-1e9}
-      var sm_=now-ts;OFS=OFS===null?sm_:(sm_<OFS?sm_:OFS+.3);var late=sm_-OFS;LE=late>LE?late:LE*.995;
+      var sm_=now-ts;OFS=OFS===null?sm_:(sm_<OFS?sm_:OFS+.15);var late=sm_-OFS;LE=late>LE?late:LE*.985;
       if(LTS>-1e8&&ts>LTS){ITV+=(M.min(200,ts-LTS)-ITV)*.1}
-      var tg=M.min(350,M.max(90,ITV+LE+25));DLt=tg}
+      DLt=M.min(300,M.max(60,ITV+LE*.9+12))}
     snap(m);
+    if(had&&B.hold!==own0&&!KP)NOPD=now+500;
     if(ts>LTS){LTS=ts;SB.push({ts:ts,P:m.P,B:m.B});if(SB.length>40)SB.shift()}
+    var ak=m.ak&&m.ak[own0];
+    if(KP&&ak!==undefined&&ak>=KP.seq){RB=[KP.x,KP.z];KP=null}
     if(PR){var q=P[PRid];
-      if(pcan(q)){var hx=q.x,hz=q.z,hvx=q.vx,hvz=q.vz,ex=PR.x-hx,ez=PR.z-hz,d=hyp(ex,ez);
-        if(d<6){var spd=hyp(PR.vx,PR.vz),R=1+.5*spd;
-          if(d>R)PRc=[hx+ex*R/d-PR.x,hz+ez*R/d-PR.z];
-          else if(spd<.3&&hyp(hvx,hvz)<.3)PRc=[-ex*.25,-ez*.25];
-          q.x=PR.x;q.z=PR.z;q.vx=PR.vx;q.vz=PR.vz}
-        else{PRw={x:PR.x,z:PR.z};PR=null;PRc=null}}
+      if(pcan(q)){var hx=q.x,hz=q.z,he=ak!==undefined?PHB[ak&127]:null;
+        if(he&&he.q===ak&&he.ok){var rt=now-he.t;RTT=RTT?RTT+(rt-RTT)*.25:rt;
+          /* เทียบตำแหน่งหัวห้องกับตำแหน่งที่เราเดาไว้ ณ ตอนส่งคำสั่งเดียวกัน (ไม่ใช่ตอนนี้) แล้วค่อยๆ ดึงให้ตรง */
+          var ex=hx-(he.x+PCUM[0]-he.cx),ez=hz-(he.z+PCUM[1]-he.cz),d=hyp(ex,ez);
+          if(d>4){PRw={x:PR.x,z:PR.z};PR=null;PRc=null}
+          else if(d>.22){var g=1-.22/d;PRc=[ex*g,ez*g]}else PRc=null}
+        else{var ex2=PR.x-hx,ez2=PR.z-hz,d2=hyp(ex2,ez2),R=1.2+.3*hyp(PR.vx,PR.vz);
+          if(d2>=6){PRw={x:PR.x,z:PR.z};PR=null;PRc=null}
+          else if(d2>R)PRc=[hx+ex2*R/d2-PR.x,hz+ez2*R/d2-PR.z]}
+        if(PR){q.x=PR.x;q.z=PR.z;q.vx=PR.vx;q.vz=PR.vz;q.a=PRa}}
       else{PRw={x:PR.x,z:PR.z};PR=null;PRc=null}}
     gapply(0)}
-  function pack2(){var s=pack(),d=[];s.ts=M.round(performance.now()*10)/10;if(EVQ.length)s.ev=EVQ.splice(0);s.P.forEach(function(v,j){if(P[j].out){if(!full&&LS[j]==="out")return;LS[j]="out";d.push([j].concat(v));return}var k=v.join(",");if(full||LS[j]!==k){LS[j]=k;d.push([j].concat(v))}});full=false;delete s.P;s.d=d;return s}
+  function pack2(){var s=pack(),d=[];s.ts=M.round(performance.now()*10)/10;if(EVQ.length)s.ev=EVQ.splice(0);var ak_={};for(var sl_ in H)if(H[sl_].q!==undefined&&H[sl_].uid!==me)ak_[sl_]=H[sl_].q;s.ak=ak_;s.P.forEach(function(v,j){if(P[j].out){if(!full&&LS[j]==="out")return;LS[j]="out";d.push([j].concat(v));return}var k=v.join(",");if(full||LS[j]!==k){LS[j]=k;d.push([j].concat(v))}});full=false;delete s.P;s.d=d;return s}
   function expand(m){if(m.ev)m.ev.forEach(cmHandle);if(m.d){m.d.forEach(function(e){LP[e[0]]=e.slice(1)});m.P=P.map(function(p,j){return LP[j]||PK.map(function(k){return p[k]})})}return m}
   /* ไมค์: ต่อตรงเครื่องต่อเครื่อง (WebRTC) เสียงไม่ผ่านเซิร์ฟเวอร์ */
   var PC={},MIC=null,vmode=0,latch=0,tkm={},t0=0,skip=0,tkEl=null;
@@ -1085,9 +1125,12 @@ if(/[?&]squad/.test(location.search))(function(){
     human=function(p,dt){var h=H[p.id];if(!h)return human0(p,dt);
       if(p.r===0){if(h.ACT.dive){h.ACT.dive=0;if((p.dcd||0)<=0&&p.dv<=0){var jz=-h.IN.y,sg=M.abs(jz)>.25?(jz>0?1:-1):(B.z>p.z?1:-1);p.dv=.75;p.ds=sg;p.vz=sg*8.5;p.vx=0;p.dcd=1.3}}
         if(p.dv>0){p.vx*=1-dt*1.5;p.vz*=1-dt*1.5;return}}var c=ctrl,i=IN,a=ACT;ctrl=p.id;IN=h.IN;ACT=h.ACT;try{human0(p,dt)}finally{ctrl=c;IN=i;ACT=a}};
-    upd=function(dt){if(!on)return;ctrl=mine_();if(host){upd1(dt);park();track();if(!on||!S.run)return;ctrl=mine_();T+=dt;if(T>.04){T=0;H2=[null,{ctrl:0}];var s=pack2();H2=null;tx(s)}return}
-      gapply(dt);fpInput(function(){gpred(dt)});record(dt);camStep(dt);
-      T+=dt;if(T>.03){T=0;fpInput(function(){tx({in:[IN,ACT]})});ACT.shoot=ACT.pass=ACT.lob=ACT.thru=ACT.sw=ACT.call=ACT.dodge=ACT.dive=ACT.dare=ACT.kick=0}};window.G.upd=upd}
+    upd=function(dt){if(!on)return;ctrl=mine_();if(host){upd1(dt);park();track();if(!on||!S.run)return;ctrl=mine_();T+=dt;if(T>.025){T=0;H2=[null,{ctrl:0}];var s=pack2();H2=null;tx(s)}return}
+      fpInput(function(){gpred(dt)});kpStep(dt);gapply(dt);record(dt);camStep(dt);
+      T+=dt;var act=ACT.shoot||ACT.pass||ACT.lob||ACT.thru||ACT.sw||ACT.call||ACT.dodge||ACT.dive||ACT.dare||ACT.kick||ACT.wall||ACT.skip,ck=(IN.sprint?2:0)+(IN.press?1:0);
+      if(T>.03||act||ck!==LCK){T=0;LCK=ck;var sq=++SQN,tn=performance.now();PHB[sq&127]={q:sq,t:tn,ok:!!PR,x:PR?PR.x:0,z:PR?PR.z:0,cx:PCUM[0],cz:PCUM[1]};
+        if(ACT.shoot||ACT.pass)kickPredict(sq);
+        fpInput(function(){tx({in:[IN,ACT,sq]})});ACT.shoot=ACT.pass=ACT.lob=ACT.thru=ACT.sw=ACT.call=ACT.dodge=ACT.dive=ACT.dare=ACT.kick=ACT.wall=ACT.skip=0;ACT.cv=0}};window.G.upd=upd}
   draw();
 })();
 (function(){var q=new URLSearchParams(location.search),A={"manchester city":"MCI","man city":"MCI","manchester united":"MUN","man united":"-","real madrid":"RMA","fc barcelona":"BAR","barça":"BAR"};
